@@ -10,7 +10,10 @@ const statusStyles = {
   renewal: 'bg-honey-100 text-honey-600',
 }
 
-export default function HiveTable({ hives, isAdmin, myBeekeeperId, onDelete, onSelect, emptyMessage }) {
+const stateChip = { overdue: 'bg-red-50 text-red-700', soon: 'bg-honey-100 text-honey-600' }
+const stateTone = { overdue: 'late', soon: 'warn' }
+
+export default function HiveTable({ hives, isAdmin, myBeekeeperId, stateByHive = {}, onDelete, onSelect, emptyMessage }) {
   const cols = isAdmin ? '1.6fr 1.2fr 1fr 1.4fr 0.9fr' : '1.6fr 1.2fr 1.4fr 0.9fr'
 
   return (
@@ -45,13 +48,13 @@ export default function HiveTable({ hives, isAdmin, myBeekeeperId, onDelete, onS
               >
                 {/* Version mobile */}
                 <div className="md:hidden">
-                  <RowMobile hive={hive} progress={progress} isAdmin={isAdmin} onDelete={onDelete} />
+                  <RowMobile hive={hive} progress={progress} isAdmin={isAdmin} state={stateByHive[hive.id]} onDelete={onDelete} />
                 </div>
 
                 {/* Version bureau */}
                 <div className="hidden md:grid gap-4 items-center" style={{ gridTemplateColumns: cols }}>
                   <div className="flex items-center gap-3">
-                    <HexBadge size={48}>{hive.hiveCount}</HexBadge>
+                    <HexBadge size={48} tone={stateTone[stateByHive[hive.id]?.kind]}>{hive.hiveCount}</HexBadge>
                     <div className="leading-tight">
                       <p className="font-semibold text-ink-900 flex items-center gap-1.5">
                         {hive.name}
@@ -86,9 +89,14 @@ export default function HiveTable({ hives, isAdmin, myBeekeeperId, onDelete, onS
                   />
 
                   <div className="flex items-center gap-1 justify-end" onClick={(e) => e.stopPropagation()}>
-                    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[hive.status]}`}>
-                      {statusLabel[hive.status]}
-                    </span>
+                    <div className="flex flex-col items-end gap-1">
+                      <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[hive.status]}`}>
+                        {statusLabel[hive.status]}
+                      </span>
+                      {stateChip[stateByHive[hive.id]?.kind] && (
+                        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${stateChip[stateByHive[hive.id].kind]}`}>{stateByHive[hive.id].label}</span>
+                      )}
+                    </div>
                     {isAdmin && <DeleteHiveDialog hive={hive} onDelete={() => onDelete(hive.id)} />}
                   </div>
                 </div>
@@ -107,12 +115,12 @@ export default function HiveTable({ hives, isAdmin, myBeekeeperId, onDelete, onS
   )
 }
 
-function RowMobile({ hive, progress, isAdmin, onDelete }) {
+function RowMobile({ hive, progress, isAdmin, state, onDelete }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <HexBadge size={48}>{hive.hiveCount}</HexBadge>
+          <HexBadge size={48} tone={stateTone[state?.kind]}>{hive.hiveCount}</HexBadge>
           <div className="leading-tight">
             <p className="font-semibold text-ink-900">{hive.name}</p>
             <p className="text-xs text-ink-900/50">{hive.site}</p>
@@ -122,6 +130,7 @@ function RowMobile({ hive, progress, isAdmin, onDelete }) {
           {statusLabel[hive.status]}
         </span>
       </div>
+      {stateChip[state?.kind] && <p className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${stateChip[state.kind]}`}>{state.label}</p>}
       <div className="flex items-center justify-between">
         <EngagementRing progress={progress} size={36} />
         <div className="text-right">

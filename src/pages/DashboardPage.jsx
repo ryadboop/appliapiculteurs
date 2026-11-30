@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useAuth } from '../hooks/useAuth'
 import { useHives } from '../hooks/useHives'
+import { useAgenda } from '../hooks/useAgenda'
 import { celebrate } from '../lib/celebrate'
 import { formatEuro, hiveMatchesSearch, statusLabel } from '../lib/hives'
 import Hero, { HeroStat } from '../components/Hero'
@@ -13,6 +14,7 @@ import HiveDetailDialog from '../components/HiveDetailDialog'
 
 const FILTERS = [
   { id: 'all', label: 'Toutes' },
+  { id: 'late', label: 'En retard' },
   { id: 'active', label: statusLabel.active },
   { id: 'pending', label: statusLabel.pending },
   { id: 'renewal', label: statusLabel.renewal },
@@ -21,6 +23,9 @@ const FILTERS = [
 export default function DashboardPage() {
   const { isAdmin, myBeekeeperId } = useAuth()
   const { hives: hivesRaw, loading, error, addHive, updateHive, updateHiveInfo, removeHive } = useHives()
+  const agenda = useAgenda({ onlyMine: false })
+  const stateByHive = useMemo(() => Object.fromEntries(agenda.rows.map((r) => [r.hive.id, r.state])), [agenda.rows])
+  const lateCount = agenda.counts.overdue
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState(null)
@@ -36,9 +41,9 @@ export default function DashboardPage() {
   }, [hivesRaw, myBeekeeperId])
 
   const visible = useMemo(() => {
-    const parStatut = filter === 'all' ? hives : hives.filter((h) => h.status === filter)
+    const parStatut = filter === 'all' ? hives : filter === 'late' ? hives.filter((h) => stateByHive[h.id]?.kind === 'overdue') : hives.filter((h) => h.status === filter)
     return parStatut.filter((h) => hiveMatchesSearch(h, search))
-  }, [hives, filter, search])
+  }, [hives, filter, search, stateByHive])
 
   // KPIs cumulatifs sur l'ensemble du portefeuille actif (pas juste les
   // nouvelles installations de l'année) — cohérent avec la logique réelle du
@@ -119,7 +124,7 @@ export default function DashboardPage() {
               {filter === f.id && (
                 <motion.span layoutId="filter-pill" className="gradient-forest absolute inset-0 rounded-2xl" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
               )}
-              <span className="relative z-10">{f.label}</span>
+              <span className="relative z-10">{f.label}{f.id === 'late' && lateCount > 0 && <span className={`ml-1.5 rounded-full px-1.5 text-xs font-bold ${filter === f.id ? 'bg-white/25 text-white' : 'bg-red-50 text-red-700'}`}>{lateCount}</span>}</span>
             </button>
           ))}
           <span className="ml-auto hidden shrink-0 pr-2 text-xs text-ink-900/60 sm:block">
@@ -138,6 +143,7 @@ export default function DashboardPage() {
             hives={visible}
             isAdmin={isAdmin}
             myBeekeeperId={myBeekeeperId}
+            stateByHive={stateByHive}
             onDelete={handleDelete}
             onSelect={(h) => setSelectedId(h.id)}
             emptyMessage={search.trim() ? `Aucun rucher ne correspond à « ${search} ».` : undefined}

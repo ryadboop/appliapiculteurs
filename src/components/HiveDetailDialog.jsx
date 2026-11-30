@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Modal from './Modal'
+import { HoneycombPattern } from './Hero'
 import EngagementRing from './EngagementRing'
 import { useBeekeepers } from '../hooks/useBeekeepers'
 import {
@@ -24,9 +25,22 @@ const labelClass = 'block text-sm font-medium text-ink-900/80 mb-1.5'
 function Row({ label, value }) {
   return (
     <div className="rounded-2xl border border-forest-100 bg-cream-50 px-4 py-3">
-      <p className="text-[11px] font-medium uppercase tracking-wider text-ink-900/40">{label}</p>
+      <p className="text-xs font-semibold text-ink-900/60">{label}</p>
       <p className="mt-0.5 text-sm font-medium text-ink-900">{value || '—'}</p>
     </div>
+  )
+}
+
+function QuickAction({ href, label, d, external }) {
+  return (
+    <a
+      href={href}
+      {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
+      className="flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl border border-[#dce8e2] bg-white text-[13px] font-bold text-forest-800 transition hover:bg-forest-100"
+    >
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+      {label}
+    </a>
   )
 }
 
@@ -141,8 +155,9 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, canEditInfo = f
 
   return (
     <Modal open onClose={onClose} maxWidth="max-w-2xl">
-      <div className="gradient-forest px-6 pb-6 pt-6 text-white rounded-t-3xl">
-        <p className="text-xs uppercase tracking-[0.2em] opacity-70">
+      <div className="gradient-forest relative overflow-hidden px-6 pb-6 pt-6 text-white rounded-t-3xl">
+        <HoneycombPattern />
+        <p className="text-sm opacity-90">
           {placementLabel[hive.placement]} · {statusLabel[hive.status]}
         </p>
         <h2 className="mt-1 text-2xl font-semibold" style={{ fontFamily: 'var(--font-display)' }}>
@@ -152,6 +167,21 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, canEditInfo = f
           {hive.client} · {hive.site}
         </p>
       </div>
+
+      {!editing && (hive.contactPhone || hive.contactEmail || hive.latitude != null || hive.placementDetail) && (
+        <div className="flex gap-2 px-6 pt-5">
+          {hive.contactPhone && <QuickAction href={`tel:${hive.contactPhone.replace(/\s/g, '')}`} label="Appeler" d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z" />}
+          {hive.contactEmail && <QuickAction href={`mailto:${hive.contactEmail}`} label="E-mail" d="M2 4h20v16H2zM22 7l-10 6L2 7" />}
+          {(hive.latitude != null || hive.placementDetail) && (
+            <QuickAction
+              href={hive.latitude != null && hive.longitude != null ? `https://www.google.com/maps/dir/?api=1&destination=${hive.latitude},${hive.longitude}` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${hive.placementDetail}, ${hive.site}`)}`}
+              label="Itinéraire"
+              external
+              d="m3 11 19-9-9 19-2-8-8-2Z"
+            />
+          )}
+        </div>
+      )}
 
       <div className="space-y-4 px-6 py-6">
         {!editing ? (
@@ -174,7 +204,7 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, canEditInfo = f
               )}
               <Row label="Contact sur place" value={hive.contactName} />
               <div className="rounded-2xl border border-forest-100 bg-cream-50 px-4 py-3">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-ink-900/40">Téléphone / e-mail</p>
+                <p className="text-xs font-semibold text-ink-900/60">Téléphone / e-mail</p>
                 <p className="mt-0.5 text-sm font-medium text-ink-900 break-words">
                   {hive.contactPhone ? <a className="text-forest-700 underline" href={`tel:${hive.contactPhone.replace(/\s/g, '')}`}>{hive.contactPhone}</a> : '—'}
                   {hive.contactEmail && (
