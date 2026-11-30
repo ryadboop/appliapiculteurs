@@ -24,7 +24,9 @@ export default async () => {
   if (hour < 7 || hour >= 21) return new Response('night', { status: 200 })
 
   webpush.setVapidDetails(VAPID_SUBJECT || 'mailto:contact@izigreen.fr', VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY)
-  const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+  // on ne garde que l'adresse du projet (sans chemin ni « / » final), même si la variable en contient un
+  const baseUrl = new URL(SUPABASE_URL.trim()).origin
+  const db = createClient(baseUrl, SUPABASE_SERVICE_ROLE_KEY.trim(), { auth: { persistSession: false } })
 
   if (hour >= 8) {
     const { error } = await db.rpc('generate_all_visit_notifications')
