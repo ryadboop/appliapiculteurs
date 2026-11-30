@@ -10,7 +10,7 @@ import {
   engagementProgress,
   formatCoords,
   formatEuro,
-  monthsRemaining,
+  engagementLabel,
   placementLabel,
   shareRoleLabel,
   sharedHosts,
@@ -197,8 +197,8 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, canEditInfo = f
               <EngagementRing
                 progress={progress}
                 size={64}
-                label={`${monthsRemaining(hive.startDate)} mois restants`}
-                sublabel={`Engagement 3 ans depuis le ${new Date(hive.startDate).toLocaleDateString('fr-FR')}`}
+                label={engagementLabel(hive)}
+                sublabel={`Engagement initial 3 ans, puis reconduction tacite annuelle · depuis le ${new Date(hive.startDate).toLocaleDateString('fr-FR')}`}
               />
             </div>
 

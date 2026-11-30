@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import DeleteHiveDialog from './DeleteHiveDialog'
 import EngagementRing from './EngagementRing'
-import { engagementProgress, formatEuro, monthsRemaining, placementLabel, statusLabel } from '../lib/hives'
+import { engagementProgress, formatEuro, engagementLabel, placementLabel, statusLabel } from '../lib/hives'
 
 const statusStyles = {
   active: 'bg-forest-100 text-forest-800',
@@ -82,7 +82,7 @@ export default function HiveTable({ hives, isAdmin, myBeekeeperId, onDelete, onS
                   <EngagementRing
                     progress={progress}
                     size={44}
-                    label={`${monthsRemaining(hive.startDate)} mois restants`}
+                    label={engagementLabel(hive)}
                     sublabel={`Depuis le ${new Date(hive.startDate).toLocaleDateString('fr-FR')}`}
                   />
 

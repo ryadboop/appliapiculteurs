@@ -8,7 +8,7 @@ export const HIVE_STATUS = {
 export const statusLabel = {
   active: 'En cours',
   pending: 'À installer',
-  renewal: 'Renouvellement',
+  renewal: 'Reconduction tacite',
 }
 
 export const PLACEMENTS = [
@@ -202,3 +202,23 @@ export function visitState(hive, lastVisit, plan, now = today()) {
 }
 
 export const VISIT_KIND_ORDER = { overdue: 0, soon: 1, planned: 2, ok: 3, pending: 4 }
+
+/** Prochain anniversaire du contrat (= prochaine facturation annuelle), strictement après `now`. */
+export function nextAnniversary(startDate, now = today()) {
+  const start = new Date(startDate)
+  let n = 1
+  let d = new Date(start.getFullYear() + n, start.getMonth(), start.getDate())
+  while (d <= now) {
+    n += 1
+    d = new Date(start.getFullYear() + n, start.getMonth(), start.getDate())
+  }
+  return d
+}
+
+/** Libellé de la jauge d'engagement : mois restants, ou reconduction tacite une fois les 3 ans passés. */
+export function engagementLabel(hive) {
+  if (hive.status === 'renewal') {
+    return `Reconduction tacite · prochaine facturation le ${nextAnniversary(hive.startDate).toLocaleDateString('fr-FR')}`
+  }
+  return `${monthsRemaining(hive.startDate)} mois restants`
+}

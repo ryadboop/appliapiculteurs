@@ -5,7 +5,7 @@ import { useVisitPlans } from '../hooks/useVisitPlans'
 import { PRICE_PER_HIVE, formatEuro } from '../lib/hives'
 import {
   growthSeries,
-  expiryByQuarter,
+  billingByQuarter,
   revenueByRegion,
   revenueByPlacement,
   revenueByClient,
@@ -88,9 +88,10 @@ export default function AnalyticsPage() {
       arr,
       avgPrice: totalHives ? totalRevenue / totalHives : 0,
       clients: new Set(hives.map((h) => h.client.trim().toLowerCase())).size,
-      renewalRevenue: hives.filter((h) => h.status === 'renewal').reduce((s, h) => s + (h.revenue ?? 0), 0),
+      tacitRevenue: hives.filter((h) => h.status === 'renewal').reduce((s, h) => s + (h.revenue ?? 0), 0),
+      securedRevenue: hives.filter((h) => h.status === 'active').reduce((s, h) => s + (h.revenue ?? 0), 0),
     }
-    const expiry = expiryByQuarter(hives)
+    const expiry = billingByQuarter(hives)
     const regions = revenueByRegion(hives)
     const clients = revenueByClient(hives)
     const bees = beekeeperStats(live, lastVisitByHive, planByHive)
@@ -107,7 +108,7 @@ export default function AnalyticsPage() {
     }
   }, [hives, visits, lastVisitByHive, planByHive])
 
-  const base = useMemo(() => simulate(hives, { renewalRate: 0, newPerMonth: 0, price }), [hives, price])
+  const base = useMemo(() => simulate(hives, { renewalRate: renewal / 100, newPerMonth: 0, price }), [hives, renewal, price])
   const scenario = useMemo(() => simulate(hives, { renewalRate: renewal / 100, newPerMonth, price }), [hives, renewal, newPerMonth, price])
   const goal = useMemo(
     () => (target > 0 ? requiredNewPerMonth(hives, { renewalRate: renewal / 100, price, target }) : null),
@@ -132,7 +133,7 @@ export default function AnalyticsPage() {
 
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="CA contractualisé" value={formatEuro(kpis.totalRevenue)} hint="HT / an, tous contrats" />
-        <Kpi label="À renouveler" value={formatEuro(kpis.renewalRevenue)} hint="Échéance 3 ans dépassée" tone={kpis.renewalRevenue > 0 ? 'text-red-600' : undefined} />
+        <Kpi label="Sécurisé (3 ans)" value={formatEuro(kpis.securedRevenue)} hint={`+ ${formatEuro(kpis.tacitRevenue)} en reconduction tacite`} />
         <Kpi label="Prix moyen / ruche" value={formatEuro(kpis.avgPrice)} hint={`${priceGap >= 0 ? '+' : ''}${Math.round(priceGap * 100)} % vs tarif ${formatEuro(PRICE_PER_HIVE)}`} tone={priceGap < -0.08 ? 'text-honey-600' : undefined} />
         <Kpi label="Ruches · clients" value={`${kpis.totalHives} · ${kpis.clients}`} hint={`${hives.length} ruchers`} />
       </div>
@@ -166,7 +167,7 @@ export default function AnalyticsPage() {
       {/* Simulateur */}
       <Card
         title="Simulateur : et si… ?"
-        subtitle="CA annuel récurrent sur les 12 prochains mois. Un contrat échu est conservé à hauteur du taux de renouvellement (valeur attendue)."
+        subtitle="CA annuel récurrent sur 12 mois. Passé les 3 ans, chaque anniversaire est un point de départ possible : le contrat est conservé à hauteur du taux de reconduction (valeur attendue)."
         className="mt-5"
       >
         <div className="mb-4 inline-flex rounded-2xl bg-forest-100/60 p-1">
@@ -179,7 +180,7 @@ export default function AnalyticsPage() {
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,18rem)_1fr]">
           <div className="space-y-5">
-            <Slider label="Taux de renouvellement" value={renewal} onChange={setRenewal} min={0} max={100} step={5} format={(v) => `${v} %`} />
+            <Slider label="Taux de reconduction annuel" value={renewal} onChange={setRenewal} min={0} max={100} step={5} format={(v) => `${v} %`} />
             <Slider label="Prix par ruche (HT / an)" value={price} onChange={setPrice} min={800} max={2000} step={20} format={formatEuro} />
             {mode === 'sim' ? (
               <Slider label="Nouvelles ruches par mois" value={newPerMonth} onChange={setNewPerMonth} min={0} max={20} step={1} format={(v) => `${v}`} />
@@ -205,21 +206,21 @@ export default function AnalyticsPage() {
               <>
                 <div className="mb-3 grid grid-cols-2 gap-3">
                   <Kpi label="Dans 12 mois" value={formatEuro(end)} hint="Scénario" tone="text-forest-800" />
-                  <Kpi label="Sans action" value={formatEuro(baseEnd)} hint={`Écart : ${end - baseEnd >= 0 ? '+' : ''}${formatEuro(end - baseEnd)}`} />
+                  <Kpi label="Sans nouvelle vente" value={formatEuro(baseEnd)} hint={`Écart : ${end - baseEnd >= 0 ? '+' : ''}${formatEuro(end - baseEnd)}`} />
                 </div>
                 <Lines
                   labels={scenario.labels}
                   markEvery={3}
                   series={[
                     { name: 'Scénario', color: C.main, values: scenario.values },
-                    { name: 'Si on ne fait rien (0 renouvellement, 0 vente)', color: C.ref, values: base.values, dashed: true },
+                    { name: 'Sans nouvelle vente', color: C.ref, values: base.values, dashed: true },
                   ]}
                 />
               </>
             ) : goal ? (
               <div className="space-y-3">
                 <div className="rounded-2xl border border-forest-100 bg-forest-100/40 p-5">
-                  <p className="text-sm text-ink-900/60">Pour atteindre {formatEuro(target)} dans 12 mois avec {renewal} % de renouvellement :</p>
+                  <p className="text-sm text-ink-900/60">Pour atteindre {formatEuro(target)} dans 12 mois avec {renewal} % de reconduction :</p>
                   <p className="mt-2 text-3xl font-semibold text-forest-800" style={{ fontFamily: 'var(--font-display)' }}>
                     {goal.needed === 0 ? 'Déjà atteint' : `${Math.ceil(goal.needed * 10) / 10} ruches / mois`}
                   </p>
@@ -239,10 +240,9 @@ export default function AnalyticsPage() {
       </Card>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <Card title="Quand les contrats arrivent à échéance" subtitle="CA (HT / an) par trimestre — à renouveler avant la date.">
+        <Card title="Facturations à venir" subtitle="CA facturé à chaque anniversaire de contrat, par trimestre (12 prochains mois).">
           <VBars
-            highlightFirst
-            data={data.expiry.map((b) => ({ label: b.label, value: b.revenue, sub: `${b.hives} ruche${b.hives > 1 ? 's' : ''} · ${b.clients.length} client${b.clients.length > 1 ? 's' : ''}` }))}
+            data={data.expiry.map((b) => ({ label: b.label, value: b.revenue, sub: `${b.hives} ruche${b.hives > 1 ? 's' : ''} · dont ${short(b.tacit)} en reconduction (résiliable)` }))}
           />
         </Card>
         <Card title="Croissance du parc" subtitle="Ruches installées (cumul) sur 24 mois.">

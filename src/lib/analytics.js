@@ -1,4 +1,4 @@
-import { PRICE_PER_HIVE, engagementEnd, visitState, placementLabel, formatEuro } from './hives'
+import { PRICE_PER_HIVE, engagementEnd, nextAnniversary, visitState, placementLabel, formatEuro } from './hives'
 
 const MONTHS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 
@@ -25,28 +25,32 @@ export function growthSeries(hives, now = new Date(), months = 24) {
   return { labels, hivesCum, revCum }
 }
 
-/** CA qui arrive à échéance par trimestre (échus + 8 prochains trimestres). */
-export function expiryByQuarter(hives, now = new Date()) {
+/**
+ * Facturations à venir : chaque contrat est facturé 1 an à chaque anniversaire de
+ * sa date de début. Passé les 3 ans d'engagement, il se reconduit tacitement d'un an
+ * tant que le client ne résilie pas. On range le CA par trimestre du prochain anniversaire
+ * (4 trimestres) et on isole la part « reconduction » (client libre de partir).
+ */
+export function billingByQuarter(hives, now = new Date()) {
   const q0 = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1)
-  const buckets = [{ label: 'Échus', revenue: 0, hives: 0, clients: new Set(), overdue: true }]
-  for (let i = 0; i < 8; i++) {
+  const buckets = []
+  for (let i = 0; i < 4; i++) {
     const d = addMonths(q0, i * 3)
-    buckets.push({ label: `T${Math.floor(d.getMonth() / 3) + 1} ${String(d.getFullYear()).slice(2)}`, from: d, revenue: 0, hives: 0, clients: new Set() })
+    buckets.push({ label: `T${Math.floor(d.getMonth() / 3) + 1} ${String(d.getFullYear()).slice(2)}`, revenue: 0, tacit: 0, hives: 0 })
   }
   for (const h of hives) {
-    const end = engagementEnd(h.startDate)
-    let b
-    if (end <= now) b = buckets[0]
-    else {
-      const idx = Math.floor(((end.getFullYear() - q0.getFullYear()) * 12 + end.getMonth() - q0.getMonth()) / 3)
-      b = buckets[1 + idx]
-    }
+    if (new Date(h.startDate) > now) continue
+    const next = nextAnniversary(h.startDate, now)
+    const idx = Math.floor(((next.getFullYear() - q0.getFullYear()) * 12 + next.getMonth() - q0.getMonth()) / 3)
+    const b = buckets[idx]
     if (!b) continue
-    b.revenue += h.revenue ?? 0
+    const rev = h.revenue ?? 0
+    b.revenue += rev
     b.hives += h.hiveCount
-    b.clients.add(h.client)
+    // à cet anniversaire, le client est libre de partir si l'engagement initial est terminé
+    if (next >= engagementEnd(h.startDate)) b.tacit += rev
   }
-  return buckets.map((b) => ({ ...b, clients: [...b.clients] }))
+  return buckets
 }
 
 function groupSum(hives, keyFn, valueFn) {
@@ -93,24 +97,28 @@ export function visitsPerMonth(visits, now = new Date(), months = 6) {
 
 /**
  * Simulateur de CA annuel récurrent sur 12 mois.
- *  - un contrat en cours compte pour son CA ;
- *  - à l'échéance (3 ans) il est conservé à hauteur du taux de renouvellement (valeur attendue) ;
+ *  - un contrat démarré compte pour son CA annuel (engagement 3 ans, puis reconduction tacite d'un an) ;
+ *  - à chaque anniversaire où le client est libre de partir (à partir de la fin des 3 ans),
+ *    il est conservé avec la probabilité `renewalRate` (valeur attendue) ;
  *  - chaque mois, `newPerMonth` ruches nouvelles s'ajoutent au prix `price`.
  */
 export function simulate(hives, { renewalRate, newPerMonth, price }, now = new Date(), months = 12) {
   const labels = []
   const values = []
   for (let i = 0; i <= months; i++) {
-    const t = addMonths(startOfMonth(now), i)
-    const tEnd = i === 0 ? now : t
+    const t = i === 0 ? now : addMonths(startOfMonth(now), i)
     let arr = 0
     for (const h of hives) {
       const start = new Date(h.startDate)
-      if (start > tEnd) continue
-      const end = engagementEnd(h.startDate)
-      const rev = h.revenue ?? 0
-      if (end > tEnd) arr += rev
-      else if (i >= 1) arr += rev * renewalRate
+      if (start > t) continue
+      const free = engagementEnd(h.startDate)
+      let k = 0
+      for (let n = 3; n < 40; n++) {
+        const a = new Date(start.getFullYear() + n, start.getMonth(), start.getDate())
+        if (a > t) break
+        if (a > now && a >= free) k += 1
+      }
+      arr += (h.revenue ?? 0) * Math.pow(renewalRate, k)
     }
     arr += newPerMonth * i * price
     labels.push(i === 0 ? "Aujourd'hui" : monthLabel(t, true))
@@ -131,19 +139,19 @@ export function buildInsights({ kpis, expiry, regions, clients, bees }) {
   const out = []
   const pct = (x) => `${Math.round(x * 100)} %`
 
-  const next12 = expiry.slice(1, 5).reduce((s, b) => s + b.revenue, 0)
-  const overdueExpiry = expiry[0]
-  if (overdueExpiry.revenue > 0)
-    out.push({
-      tone: 'bad',
-      finding: `${formatEuro(overdueExpiry.revenue)} de contrats ont dépassé leur échéance de 3 ans (${overdueExpiry.hives} ruches).`,
-      decision: 'Lancer une relance de renouvellement dès cette semaine : c\'est du CA déjà acquis à sécuriser.',
-    })
-  if (kpis.arr > 0 && next12 / kpis.arr > 0.2)
+  const next12 = expiry.reduce((s, b) => s + b.revenue, 0)
+  const tacit12 = expiry.reduce((s, b) => s + b.tacit, 0)
+  if (kpis.tacitRevenue > 0)
     out.push({
       tone: 'warn',
-      finding: `${pct(next12 / kpis.arr)} du CA récurrent (${formatEuro(next12)}) arrive à échéance dans les 12 prochains mois.`,
-      decision: 'Planifier la campagne de renouvellement 6 mois avant chaque échéance et proposer un engagement plus long.',
+      finding: `${formatEuro(kpis.tacitRevenue)} de CA (${pct(kpis.tacitRevenue / Math.max(1, kpis.totalRevenue))}) est en reconduction tacite : le client peut résilier à chaque anniversaire.`,
+      decision: 'Prévoir un point de contact ~2 mois avant chaque anniversaire pour sécuriser la reconduction (bilan de la saison, miel, photos).',
+    })
+  if (next12 > 0)
+    out.push({
+      tone: 'good',
+      finding: `${formatEuro(next12)} seront facturés d'ici 12 mois aux anniversaires${tacit12 ? `, dont ${formatEuro(tacit12)} en reconduction` : ''}.`,
+      decision: 'Utile pour ta trésorerie prévisionnelle ; les trimestres les plus chargés demandent de la relance en amont.',
     })
 
   if (clients.length > 1 && kpis.totalRevenue > 0) {
