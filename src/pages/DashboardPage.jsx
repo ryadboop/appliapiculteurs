@@ -5,7 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useHives } from '../hooks/useHives'
 import { celebrate } from '../lib/celebrate'
 import { formatEuro, hiveMatchesSearch, statusLabel } from '../lib/hives'
-import KpiCard from '../components/KpiCard'
+import Hero, { HeroStat } from '../components/Hero'
 import AnimatedNumber from '../components/AnimatedNumber'
 import AddHiveDialog from '../components/AddHiveDialog'
 import HiveTable from '../components/HiveTable'
@@ -61,47 +61,28 @@ export default function DashboardPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-12">
-      <motion.header
-        initial={{ opacity: 0, y: -12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="flex flex-wrap items-end justify-between gap-6"
+      <Hero
+        title="Ruchers"
+        subtitle={`Saison ${year} · clôture et archivage automatiques chaque 1er janvier.`}
+        actions={
+          <>
+            <Link
+              to="/historique"
+              aria-label="Historique"
+              className="flex h-12 items-center gap-2 rounded-2xl bg-white/16 px-3.5 text-sm font-semibold text-white transition hover:bg-white/25 sm:px-4"
+            >
+              <ArchiveIcon className="w-5 h-5 sm:w-4 sm:h-4" /> <span className="hidden sm:inline">Historique</span>
+            </Link>
+            {isAdmin && <AddHiveDialog onCreate={create} hives={hives} />}
+          </>
+        }
       >
-        <div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-forest-800/10 px-3 py-1 text-xs font-semibold text-forest-800">
-            <LeafIcon className="w-3.5 h-3.5" /> IziGreen · Saison {year}
-          </span>
-          <h1 className="mt-3 text-4xl font-semibold text-ink-900 md:text-5xl" style={{ fontFamily: 'var(--font-display)' }}>
-            Ruchers
-          </h1>
-          <p className="mt-2 max-w-lg text-sm text-ink-900/50">
-            Chiffres clés du 1<sup>er</sup> janvier au 31 décembre {year} · clôture et archivage automatiques chaque 1<sup>er</sup> janvier.
-          </p>
+        <div className="flex flex-wrap gap-x-8 gap-y-3">
+          <HeroStat value={<AnimatedNumber value={hiveCount} />} label={`ruches · ${hives.length} rucher${hives.length > 1 ? 's' : ''}`} />
+          <HeroStat value={<AnimatedNumber value={clientCount} />} label="clients" />
+          {isAdmin && <HeroStat value={<AnimatedNumber value={revenue} formatter={formatEuro} />} label="CA annuel HT" />}
         </div>
-        <div className="flex items-center gap-2">
-          <Link
-            to="/historique"
-            className="flex items-center gap-2 rounded-2xl border border-forest-800/15 bg-white/70 px-4 py-2.5 text-sm font-medium text-ink-900 hover:bg-white transition"
-          >
-            <ArchiveIcon className="w-4 h-4" /> Historique
-          </Link>
-          {isAdmin && <AddHiveDialog onCreate={create} hives={hives} />}
-        </div>
-      </motion.header>
-
-      <section className={`mt-9 grid gap-4 ${isAdmin ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'}`}>
-        <KpiCard icon={<HexIcon className="w-5 h-5" />} label={`Ruches installées ${year}`} sublabel={`${hives.length} rucher${hives.length > 1 ? 's' : ''} suivi${hives.length > 1 ? 's' : ''}`}>
-          <AnimatedNumber value={hiveCount} />
-        </KpiCard>
-        <KpiCard icon={<UsersIcon className="w-5 h-5" />} label="Clients uniques" sublabel="Parrains distincts cette année">
-          <AnimatedNumber value={clientCount} />
-        </KpiCard>
-        {isAdmin && (
-          <KpiCard icon={<TrendIcon className="w-5 h-5" />} label="Chiffre d'affaires" sublabel="Cumul annuel contractualisé HT" accent="honey">
-            <AnimatedNumber value={revenue} formatter={formatEuro} />
-          </KpiCard>
-        )}
-      </section>
+      </Hero>
 
       <section className="mt-6">
         <motion.div
@@ -110,12 +91,12 @@ export default function DashboardPage() {
           transition={{ duration: 0.5, delay: 0.1 }}
           className="relative"
         >
-          <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-900/30" />
+          <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-900/50" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Rechercher un rucher ou un client…"
-            className="h-11 w-full rounded-2xl border border-forest-800/15 bg-white/70 pl-10 pr-3.5 text-sm text-ink-900 outline-none transition focus:ring-2 focus:ring-honey-400 focus:border-honey-400"
+            className="h-11 w-full rounded-2xl border border-[#dce8e2] bg-white pl-10 pr-3.5 text-sm text-ink-900 outline-none transition focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           />
         </motion.div>
       </section>
@@ -125,13 +106,13 @@ export default function DashboardPage() {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.15 }}
-          className="glass-card flex flex-wrap items-center gap-2 rounded-3xl p-3"
+          className="glass-card no-scrollbar flex items-center gap-2 overflow-x-auto rounded-3xl p-3"
         >
           {FILTERS.map((f) => (
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
-              className={`relative rounded-2xl px-4 py-2 text-sm font-medium transition-colors ${
+              className={`relative shrink-0 whitespace-nowrap rounded-2xl px-4 py-2.5 text-sm font-semibold transition-colors ${
                 filter === f.id ? 'text-white' : 'text-ink-900/60 hover:text-ink-900'
               }`}
             >
@@ -141,7 +122,7 @@ export default function DashboardPage() {
               <span className="relative z-10">{f.label}</span>
             </button>
           ))}
-          <span className="ml-auto pr-2 text-xs text-ink-900/40">
+          <span className="ml-auto hidden shrink-0 pr-2 text-xs text-ink-900/60 sm:block">
             {visible.length} rucher{visible.length > 1 ? 's' : ''}
           </span>
         </motion.div>
@@ -177,26 +158,7 @@ export default function DashboardPage() {
       )}
     </main>
   )
-}
-
-function HexIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M12 2 3 7v10l9 5 9-5V7z" />
-    </svg>
-  )
-}
-function UsersIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-    </svg>
-  )
-}
-function TrendIcon(props) {
+}function TrendIcon(props) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
       <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
@@ -217,14 +179,6 @@ function SearchIcon(props) {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
       <circle cx="11" cy="11" r="8" />
       <path d="m21 21-4.3-4.3" />
-    </svg>
-  )
-}
-function LeafIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M11 20A7 7 0 0 1 4 13V6a1 1 0 0 1 1-1h7a7 7 0 0 1 7 7 7 7 0 0 1-7 7Z" />
-      <path d="M4 20l6-6" />
     </svg>
   )
 }

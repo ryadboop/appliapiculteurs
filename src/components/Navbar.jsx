@@ -1,11 +1,11 @@
 import { Link, NavLink as RRLink, useLocation } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import { useAuth } from '../hooks/useAuth'
 import NotificationBell from './NotificationBell'
-import izigreenLogo from '../assets/izigreen-logo.png'
+import { HoneycombPattern } from './Hero'
+import logoWhite from '../assets/izigreen-logo-white.png'
 import { HomeIcon, HexIcon, CalendarIcon, SparkleIcon, ChartIcon, ShieldIcon, LogoutIcon } from './icons'
 
-/** Onglets selon le rôle. Même liste pour la barre du haut (desktop) et du bas (mobile). */
+/** Onglets selon le rôle. Même liste pour le menu latéral (desktop) et la barre du bas (mobile). */
 export function useTabs() {
   const { isAdmin, isBeekeeper } = useAuth()
   const tabs = []
@@ -20,95 +20,81 @@ export function useTabs() {
   return tabs
 }
 
-function TopLink({ to, label, icon: Icon }) {
+function SideLink({ to, label, icon: Icon }) {
   const { pathname } = useLocation()
   const active = pathname === to || (to === '/ruchers' && pathname === '/historique')
   return (
-    <Link to={to} className="relative">
-      <span
-        className={`relative z-10 flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium transition-colors ${
-          active ? 'text-white' : 'text-ink-900/60 hover:text-ink-900'
-        }`}
-      >
-        <Icon className="w-4 h-4" />
-        {label}
-      </span>
-      {active && (
-        <motion.span
-          layoutId="nav-active-pill"
-          className="absolute inset-0 rounded-xl bg-forest-800"
-          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-        />
-      )}
+    <Link
+      to={to}
+      aria-current={active ? 'page' : undefined}
+      className={`flex h-11 items-center gap-3 rounded-2xl px-3.5 text-[15px] transition-colors ${
+        active ? 'bg-white/16 font-bold text-white' : 'font-semibold text-white/85 hover:bg-white/10 hover:text-white'
+      }`}
+    >
+      <Icon className="h-5 w-5" />
+      {label}
     </Link>
   )
 }
 
 export default function Navbar() {
-  const { signOut, isAdmin } = useAuth()
+  const { signOut, isAdmin, user } = useAuth()
   const tabs = useTabs()
+  const initial = (user?.email || '?').charAt(0).toUpperCase()
 
   return (
     <>
-      <header
-        className="sticky top-0 z-30 w-full"
-        style={{
-          background: 'color-mix(in srgb, white 70%, transparent)',
-          backdropFilter: 'blur(20px) saturate(160%)',
-          WebkitBackdropFilter: 'blur(20px) saturate(160%)',
-          borderBottom: '1px solid color-mix(in srgb, white 50%, var(--color-forest-100))',
-        }}
-      >
-        <nav className="mx-auto max-w-6xl flex items-center gap-1 px-4 py-2.5 sm:px-6">
-          <Link to="/" className="flex items-center gap-2 pr-2 shrink-0">
-            <img src={izigreenLogo} alt="izigreen" className="h-5 w-auto" />
-          </Link>
-          <span className="hidden md:block w-px h-5 bg-forest-800/10 mx-1 shrink-0" />
-          <div className="hidden md:flex items-center gap-1">
-            {tabs.map((t) => (
-              <TopLink key={t.to} {...t} />
-            ))}
+      {/* Menu latéral : ordinateur */}
+      <aside className="hero-bg fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-hidden text-white md:flex">
+        <HoneycombPattern />
+        <div className="relative flex h-full flex-col px-4 py-6">
+          <div className="flex items-center justify-between">
+            <Link to="/" className="px-1.5"><img src={logoWhite} alt="izigreen" className="h-7 w-auto" /></Link>
+            <NotificationBell tone="light" side />
           </div>
-          <div className="ml-auto flex items-center gap-1 shrink-0">
-            <NotificationBell />
-            <span className="hidden sm:inline-flex rounded-full bg-forest-100 px-2.5 py-0.5 text-[11px] font-semibold text-forest-800">
-              {isAdmin ? 'Admin' : 'Apiculteur'}
-            </span>
-            <button
-              onClick={signOut}
-              className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium text-ink-900/60 hover:text-ink-900 hover:bg-white/60 transition-colors"
-              aria-label="Se déconnecter"
-            >
-              <LogoutIcon className="w-4 h-4" />
-              <span className="hidden sm:inline">Se déconnecter</span>
+          <nav className="mt-8 flex flex-col gap-1" aria-label="Navigation principale">
+            {tabs.map((t) => <SideLink key={t.to} {...t} />)}
+          </nav>
+          <div className="mt-auto flex items-center gap-2 rounded-2xl bg-white/12 p-2.5">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-forest-800">{initial}</span>
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="truncate text-[13px] font-bold">{user?.email}</p>
+              <p className="text-xs text-white/85">{isAdmin ? 'Administrateur' : 'Apiculteur'}</p>
+            </div>
+            <button onClick={signOut} aria-label="Se déconnecter" className="flex size-11 items-center justify-center rounded-xl hover:bg-white/10">
+              <LogoutIcon className="h-[18px] w-[18px]" />
             </button>
           </div>
-        </nav>
+        </div>
+      </aside>
+
+      {/* Barre du haut : mobile */}
+      <header className="hero-bg sticky top-0 z-30 flex h-14 items-center justify-between px-4 text-white md:hidden">
+        <Link to="/"><img src={logoWhite} alt="izigreen" className="h-6 w-auto" /></Link>
+        <div className="-mr-2 flex items-center">
+          <NotificationBell tone="light" />
+          <button onClick={signOut} aria-label="Se déconnecter" className="flex size-11 items-center justify-center rounded-xl">
+            <LogoutIcon className="h-5 w-5" />
+          </button>
+        </div>
       </header>
 
-      {/* Barre du bas : mobile uniquement, accessible au pouce */}
+      {/* Barre du bas : mobile, accessible au pouce */}
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-forest-100 bg-white/95 backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#dce8e2] bg-white md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         aria-label="Navigation principale"
       >
         <ul className="flex">
           {tabs.map(({ to, label, icon: Icon }) => (
-            <li key={to} className="flex-1 min-w-0">
-              <RRLink
-                to={to}
-                className={({ isActive }) =>
-                  `flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium ${
-                    isActive ? 'text-forest-800' : 'text-ink-900/45'
-                  }`
-                }
-              >
+            <li key={to} className="min-w-0 flex-1">
+              <RRLink to={to} className={({ isActive }) => `flex flex-col items-center py-1.5 text-[11px] ${isActive ? 'font-bold text-forest-800' : 'font-medium text-ink-900/60'}`}>
                 {({ isActive }) => (
                   <>
-                    <span className={`rounded-full px-3 py-1 ${isActive ? 'bg-forest-100' : ''}`}>
-                      <Icon className="w-5 h-5" />
+                    <span className={`hex flex h-[38px] w-[52px] items-center justify-center ${isActive ? 'bg-forest-100' : ''}`}>
+                      <Icon className="h-[22px] w-[22px]" />
                     </span>
-                    <span className="truncate max-w-full px-0.5">{label}</span>
+                    <span className="max-w-full truncate px-0.5">{label}</span>
                   </>
                 )}
               </RRLink>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import Hero from '../components/Hero'
 import { motion } from 'framer-motion'
 import { useAuth } from '../hooks/useAuth'
 import { useHives } from '../hooks/useHives'
@@ -43,15 +44,10 @@ export default function HistoriquePage() {
 
   return (
     <main className="mx-auto w-full max-w-5xl px-5 py-10 md:px-8 md:py-14">
-      <motion.header initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-        <h1 className="text-4xl font-semibold text-ink-900 md:text-5xl" style={{ fontFamily: 'var(--font-display)' }}>
-          Historique annuel
-        </h1>
-        <p className="mt-2 max-w-xl text-sm text-ink-900/50">
-          Chaque année passée reste consultable ici et téléchargeable au format CSV, calculée directement depuis la date
-          d'installation de chaque rucher.
-        </p>
-      </motion.header>
+      <Hero
+        title="Historique annuel"
+        subtitle="Chaque année passée reste consultable ici et téléchargeable au format CSV, calculée directement depuis la date d'installation de chaque rucher."
+      />
 
       <div className="relative mt-6">
         <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-900/30" />

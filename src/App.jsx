@@ -60,7 +60,7 @@ export default function App() {
     <>
       <Navbar />
       {/* pb : laisse la place à la barre du bas sur mobile */}
-      <div className="pb-24 md:pb-0">
+      <div className="pb-24 md:pb-0 md:pl-60">
         <AnimatedRoutes />
       </div>
     </>

@@ -90,11 +90,11 @@ function PushSetting() {
   )
 }
 
-export default function NotificationBell() {
+export default function NotificationBell({ tone = 'dark', side = false }) {
   const { isBeekeeper } = useAuth()
   const { items, unread, markRead, markAllRead } = useNotifications(isBeekeeper)
   const [open, setOpen] = useState(false)
-  const [right, setRight] = useState(12)
+  const [pos, setPos] = useState({ right: 12 })
   const btn = useRef(null)
   const navigate = useNavigate()
 
@@ -125,16 +125,19 @@ export default function NotificationBell() {
       <button
         ref={btn}
         onClick={() => {
-          if (btn.current) setRight(Math.max(12, window.innerWidth - btn.current.getBoundingClientRect().right))
+          if (btn.current) {
+            const r = btn.current.getBoundingClientRect()
+            setPos(side ? { left: r.right + 12, bottom: Math.max(12, window.innerHeight - r.bottom), top: 'auto' } : { right: Math.max(12, window.innerWidth - r.right) })
+          }
           setOpen((o) => !o)
         }}
-        className="relative flex size-11 items-center justify-center rounded-xl text-ink-900/65 transition hover:bg-white/70 hover:text-ink-900"
+        className={`relative flex size-11 items-center justify-center rounded-xl transition ${tone === 'light' ? 'text-white hover:bg-white/10' : 'text-ink-900/65 hover:bg-white/70 hover:text-ink-900'}`}
         aria-label={unread ? `Notifications : ${unread} non lue${unread > 1 ? 's' : ''}` : 'Notifications'}
         aria-expanded={open}
       >
         <BellIcon className="h-5 w-5" />
         {unread > 0 && (
-          <span className="absolute right-1 top-1 flex min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-[18px] text-white ring-2 ring-white">
+          <span className={`absolute right-1 top-1 flex min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-[18px] text-white ring-2 ${tone === 'light' ? 'ring-forest-800' : 'ring-white'}`}>
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -145,8 +148,8 @@ export default function NotificationBell() {
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div
-            className="fixed inset-x-3 top-14 z-50 overflow-hidden rounded-3xl border border-forest-100 bg-white shadow-2xl sm:inset-x-auto sm:w-[24rem]"
-            style={window.innerWidth >= 640 ? { right } : undefined}
+            className={`fixed z-50 overflow-hidden rounded-3xl border border-forest-100 bg-white shadow-2xl ${side ? 'w-[24rem]' : 'inset-x-3 top-14 sm:inset-x-auto sm:w-[24rem]'}`}
+            style={side || window.innerWidth >= 640 ? pos : undefined}
           >
             <div className="flex items-center justify-between px-4 py-3">
               <h2 className="text-base font-semibold text-ink-900" style={{ fontFamily: 'var(--font-display)' }}>

@@ -127,7 +127,7 @@ export function PlanModal({ hive, currentDate, onClose, onSave, onClear }) {
           <button
             disabled={busy || !date}
             onClick={() => run(() => onSave(date))}
-            className="rounded-xl bg-honey-500 px-4 py-2 text-sm font-semibold text-white hover:bg-honey-600 transition disabled:opacity-50"
+            className="rounded-xl bg-forest-800 px-4 py-2 text-sm font-semibold text-white hover:bg-forest-700 transition disabled:opacity-50"
           >
             Enregistrer
           </button>
@@ -197,7 +197,7 @@ export function EditVisitModal({ visit, hive, onClose, onSubmit }) {
           <button type="button" onClick={onClose} className="rounded-xl px-4 py-2 text-sm font-medium text-ink-900/60 hover:bg-cream-50 transition">
             Annuler
           </button>
-          <button disabled={busy || !note.trim()} className="rounded-xl bg-honey-500 px-4 py-2 text-sm font-semibold text-white hover:bg-honey-600 transition disabled:opacity-50">
+          <button disabled={busy || !note.trim()} className="rounded-xl bg-forest-800 px-4 py-2 text-sm font-semibold text-white hover:bg-forest-700 transition disabled:opacity-50">
             {busy ? 'Enregistrement…' : 'Enregistrer'}
           </button>
         </div>
@@ -299,7 +299,7 @@ export function LogVisitModal({ hive, beekeeperId, onClose, onSubmit }) {
           <button
             type="submit"
             disabled={!canSubmit}
-            className="rounded-xl bg-honey-500 px-4 py-2 text-sm font-semibold text-white hover:bg-honey-600 transition disabled:opacity-50"
+            className="rounded-xl bg-forest-800 px-4 py-2 text-sm font-semibold text-white hover:bg-forest-700 transition disabled:opacity-50"
           >
             {submitting ? 'Enregistrement…' : 'Valider le passage'}
           </button>

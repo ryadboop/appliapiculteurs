@@ -3,15 +3,7 @@ import { useAgenda } from '../hooks/useAgenda'
 import { VisitCard } from '../components/VisitCard'
 import AgendaModals from '../components/AgendaModals'
 import { useAuth } from '../hooks/useAuth'
-
-function Stat({ value, label, tone }) {
-  return (
-    <div className="glass-card rounded-2xl px-3 py-3 text-center">
-      <p className={`text-2xl font-semibold ${tone}`} style={{ fontFamily: 'var(--font-display)' }}>{value}</p>
-      <p className="mt-0.5 text-[11px] text-ink-900/50">{label}</p>
-    </div>
-  )
-}
+import Hero, { HeroStat } from '../components/Hero'
 
 export default function MesRuchesPage() {
   const { isBeekeeper, user } = useAuth()
@@ -33,16 +25,16 @@ export default function MesRuchesPage() {
   // Ruchers regroupés par client : on voit d'un coup d'œil chaque site
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 md:py-12">
-      <p className="text-sm text-ink-900/45">{user?.email}</p>
-      <h1 className="text-3xl font-semibold text-ink-900 md:text-4xl" style={{ fontFamily: 'var(--font-display)' }}>
-        Mes ruches
-      </h1>
-
-      <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
-        <Stat value={rows.length} label="Mes ruchers" tone="text-forest-800" />
-        <Stat value={todo} label="À faire" tone={todo > 0 ? 'text-red-600' : 'text-forest-800'} />
-        <Stat value={counts.planned} label="Planifiés" tone="text-forest-800" />
-      </div>
+      <Hero
+        title={`Bonjour${user?.email ? ' ' + user.email.split('@')[0].split('.')[0].replace(/^./, (c) => c.toUpperCase()) : ''}`}
+        subtitle={todo > 0 ? `${todo} passage${todo > 1 ? 's' : ''} à faire ou en retard` : 'Aucun passage en retard, bravo.'}
+      >
+        <div className="flex gap-8">
+          <HeroStat value={rows.length} label="mes ruchers" />
+          <HeroStat value={todo} label="à faire" />
+          <HeroStat value={counts.planned} label="planifiés" />
+        </div>
+      </Hero>
 
       {todo > 0 && (
         <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

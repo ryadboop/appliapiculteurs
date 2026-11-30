@@ -1,12 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import DeleteHiveDialog from './DeleteHiveDialog'
+import { HexBadge } from './Hero'
 import EngagementRing from './EngagementRing'
 import { engagementProgress, formatEuro, engagementLabel, placementLabel, statusLabel } from '../lib/hives'
 
 const statusStyles = {
   active: 'bg-forest-100 text-forest-800',
   pending: 'bg-honey-100 text-honey-600',
-  renewal: 'bg-honey-500 text-white',
+  renewal: 'bg-honey-100 text-honey-600',
 }
 
 export default function HiveTable({ hives, isAdmin, myBeekeeperId, onDelete, onSelect, emptyMessage }) {
@@ -15,7 +16,7 @@ export default function HiveTable({ hives, isAdmin, myBeekeeperId, onDelete, onS
   return (
     <div className="glass-card overflow-hidden rounded-3xl">
       <div
-        className="hidden md:grid gap-4 border-b border-forest-800/10 px-6 py-3 text-xs font-semibold uppercase tracking-wider text-ink-900/40"
+        className="hidden md:grid gap-4 border-b border-forest-800/10 px-6 py-3 text-xs font-semibold text-ink-900/60"
         style={{ gridTemplateColumns: cols }}
       >
         <span>Rucher</span>
@@ -50,14 +51,12 @@ export default function HiveTable({ hives, isAdmin, myBeekeeperId, onDelete, onS
                 {/* Version bureau */}
                 <div className="hidden md:grid gap-4 items-center" style={{ gridTemplateColumns: cols }}>
                   <div className="flex items-center gap-3">
-                    <span className="flex size-9 items-center justify-center rounded-xl bg-forest-100 text-forest-800 transition-transform group-hover:scale-110">
-                      <HexIcon className="w-4 h-4" />
-                    </span>
+                    <HexBadge size={48}>{hive.hiveCount}</HexBadge>
                     <div className="leading-tight">
                       <p className="font-semibold text-ink-900 flex items-center gap-1.5">
                         {hive.name}
                         {myBeekeeperId && hive.beekeeperId === myBeekeeperId && (
-                          <span className="text-[10px] font-semibold uppercase tracking-wide bg-honey-100 text-honey-600 px-1.5 py-0.5 rounded-full">
+                          <span className="text-[11px] font-semibold bg-honey-100 text-honey-600 px-1.5 py-0.5 rounded-full">
                             Vous
                           </span>
                         )}
@@ -113,9 +112,7 @@ function RowMobile({ hive, progress, isAdmin, onDelete }) {
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-forest-100 text-forest-800">
-            <HexIcon className="w-4 h-4" />
-          </span>
+          <HexBadge size={48}>{hive.hiveCount}</HexBadge>
           <div className="leading-tight">
             <p className="font-semibold text-ink-900">{hive.name}</p>
             <p className="text-xs text-ink-900/50">{hive.site}</p>
@@ -142,13 +139,5 @@ function RowMobile({ hive, progress, isAdmin, onDelete }) {
         </div>
       )}
     </div>
-  )
-}
-
-function HexIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M12 2 3 7v10l9 5 9-5V7z" />
-    </svg>
   )
 }

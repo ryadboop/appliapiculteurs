@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import Hero from '../components/Hero'
 import { useAgenda } from '../hooks/useAgenda'
 import { VisitCard } from '../components/VisitCard'
 import AgendaModals from '../components/AgendaModals'
@@ -48,12 +49,10 @@ export default function PassagesPage() {
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 md:py-12">
-      <h1 className="text-3xl font-semibold text-ink-900 md:text-4xl" style={{ fontFamily: 'var(--font-display)' }}>
-        Passages
-      </h1>
-      <p className="mt-2 max-w-xl text-sm text-ink-900/50">
-        {isAdmin ? 'Tous les ruchers.' : 'Tes ruchers.'} Un passage par mois : photo + commentaire pour valider, date et heure automatiques.
-      </p>
+      <Hero
+        title="Passages"
+        subtitle={`${isAdmin ? 'Tous les ruchers.' : 'Tes ruchers.'} Un passage par mois : photo + commentaire pour valider, date et heure automatiques.`}
+      />
 
       <div className="relative mt-5">
         <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-900/30" />

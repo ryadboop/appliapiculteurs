@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Hero from '../components/Hero'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useBeekeepers } from '../hooks/useBeekeepers'
 import { useHives } from '../hooks/useHives'
@@ -124,9 +125,7 @@ export default function AdminPage() {
 
   return (
     <main className="mx-auto w-full max-w-4xl px-5 py-10 md:px-8 md:py-14">
-      <h1 className="flex items-center gap-2 text-3xl font-semibold text-ink-900 md:text-4xl" style={{ fontFamily: 'var(--font-display)' }}>
-        <ShieldIcon className="w-7 h-7 text-forest-700" /> Espace administrateur
-      </h1>
+      <Hero title="Espace administrateur" subtitle="Comptes, accès et droits." />
 
       <section className="glass-card mt-8 rounded-3xl p-6">
         <h2 className="text-lg font-semibold text-ink-900" style={{ fontFamily: 'var(--font-display)' }}>
@@ -265,14 +264,6 @@ export default function AdminPage() {
         </div>
       </section>
     </main>
-  )
-}
-
-function ShieldIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-    </svg>
   )
 }
 function TrashIcon(props) {

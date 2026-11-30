@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import Hero from '../components/Hero'
 import { useHives } from '../hooks/useHives'
 import { useHiveVisits } from '../hooks/useHiveVisits'
 import { useVisitPlans } from '../hooks/useVisitPlans'
@@ -124,12 +125,10 @@ export default function AnalyticsPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-12">
-      <h1 className="text-3xl font-semibold text-ink-900 md:text-4xl" style={{ fontFamily: 'var(--font-display)' }}>
-        Analytics
-      </h1>
-      <p className="mt-2 max-w-2xl text-sm text-ink-900/50">
-        Pour décider, pas pour compter : chaque bloc répond à une question (que renouveler ? où investir ? qui est en retard ?) et le simulateur teste tes hypothèses.
-      </p>
+      <Hero
+        title="Analytics"
+        subtitle="Pour décider, pas pour compter : chaque bloc répond à une question (que renouveler ? où investir ? qui est en retard ?) et le simulateur teste tes hypothèses."
+      />
 
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="CA contractualisé" value={formatEuro(kpis.totalRevenue)} hint="HT / an, tous contrats" />

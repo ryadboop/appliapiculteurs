@@ -136,7 +136,7 @@ export default function AddHiveDialog({ onCreate, hives }) {
         whileHover={{ scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-2xl bg-honey-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-honey-600 transition shadow-sm"
+        className="flex h-12 items-center gap-2 whitespace-nowrap rounded-2xl bg-honey-500 px-5 text-sm font-bold text-forest-950 transition hover:bg-honey-400 shadow-sm"
       >
         <SparkleIcon className="w-4 h-4" /> Ajouter une ruche
       </motion.button>
@@ -454,7 +454,7 @@ export default function AddHiveDialog({ onCreate, hives }) {
             <button
               onClick={submit}
               disabled={!priceValid || !coordsValid}
-              className="flex items-center gap-1.5 rounded-xl bg-honey-500 px-4 py-2 text-sm font-semibold text-white hover:bg-honey-600 transition disabled:opacity-40"
+              className="flex items-center gap-1.5 rounded-xl bg-forest-800 px-4 py-2 text-sm font-semibold text-white hover:bg-forest-700 transition disabled:opacity-40"
             >
               <CheckIcon className="w-4 h-4" /> Créer la ruche
             </button>

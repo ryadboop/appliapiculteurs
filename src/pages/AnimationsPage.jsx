@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import Hero from '../components/Hero'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../hooks/useAuth'
 import { useHives } from '../hooks/useHives'
@@ -49,20 +50,18 @@ export default function AnimationsPage() {
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 md:py-12">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold text-ink-900 md:text-4xl" style={{ fontFamily: 'var(--font-display)' }}>
-            Animations
-          </h1>
-          <p className="mt-2 max-w-lg text-sm text-ink-900/50">{isAdmin ? 'Interventions planifiées sur ou hors des ruchers.' : 'Les animations sur tes ruchers ou celles où tu interviens.'}</p>
-        </div>
-        <button
-          onClick={() => setModal({})}
-          className="flex h-11 items-center gap-2 rounded-2xl bg-honey-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-honey-600 transition shrink-0"
-        >
-          <PlusIcon className="w-4 h-4" /> Ajouter une animation
-        </button>
-      </div>
+      <Hero
+        title="Animations"
+        subtitle={isAdmin ? 'Interventions planifiées sur ou hors des ruchers.' : 'Les animations sur tes ruchers ou celles où tu interviens.'}
+        actions={
+          <button
+            onClick={() => setModal({})}
+            className="flex h-12 items-center gap-2 whitespace-nowrap rounded-2xl bg-honey-500 px-5 text-sm font-bold text-forest-950 transition hover:bg-honey-400 shrink-0"
+          >
+            <PlusIcon className="w-4 h-4" /> Ajouter une animation
+          </button>
+        }
+      />
 
       <div className={`mt-6 grid gap-5 ${myBeekeeperId && isAdmin ? "lg:grid-cols-2" : "max-w-xl"}`}>
         {myBeekeeperId && <MyAvailability beekeeperId={myBeekeeperId} rows={availabilities.rows} setSlots={availabilities.setSlots} />}
