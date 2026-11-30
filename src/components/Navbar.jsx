@@ -85,18 +85,12 @@ export default function Navbar() {
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         aria-label="Navigation principale"
       >
-        <ul className="flex">
+        <ul className="flex px-1.5 py-1.5">
           {tabs.map(({ to, label, icon: Icon }) => (
-            <li key={to} className="min-w-0 flex-1">
-              <RRLink to={to} className={({ isActive }) => `flex flex-col items-center py-1.5 text-[11px] ${isActive ? 'font-bold text-forest-800' : 'font-medium text-ink-900/60'}`}>
-                {({ isActive }) => (
-                  <>
-                    <span className={`hex flex h-[38px] w-[52px] items-center justify-center ${isActive ? 'bg-forest-100' : ''}`}>
-                      <Icon className="h-[22px] w-[22px]" />
-                    </span>
-                    <span className="max-w-full truncate px-0.5">{label}</span>
-                  </>
-                )}
+            <li key={to} className="relative min-w-0 flex-1 px-0.5 after:absolute after:right-0 after:top-3 after:bottom-3 after:w-px after:bg-[#e3ece7] last:after:hidden">
+              <RRLink to={to} className={({ isActive }) => `flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] transition-colors ${isActive ? 'bg-forest-100 font-bold text-forest-800' : 'font-medium text-ink-900/60'}`}>
+                <Icon className="h-[22px] w-[22px]" />
+                <span className="max-w-full truncate px-0.5">{label}</span>
               </RRLink>
             </li>
           ))}
