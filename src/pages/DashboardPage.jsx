@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useAuth } from '../hooks/useAuth'
 import { useHives } from '../hooks/useHives'
 import { celebrate } from '../lib/celebrate'
@@ -20,7 +20,7 @@ const FILTERS = [
 
 export default function DashboardPage() {
   const { isAdmin, myBeekeeperId } = useAuth()
-  const { hives: hivesRaw, loading, error, addHive, updateHive, removeHive } = useHives()
+  const { hives: hivesRaw, loading, error, addHive, updateHive, updateHiveInfo, removeHive } = useHives()
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState(null)
@@ -60,7 +60,7 @@ export default function DashboardPage() {
   const selected = hives.find((h) => h.id === selectedId) ?? null
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-5 py-10 md:px-8 md:py-14">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-12">
       <motion.header
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -72,7 +72,7 @@ export default function DashboardPage() {
             <LeafIcon className="w-3.5 h-3.5" /> IziGreen · Saison {year}
           </span>
           <h1 className="mt-3 text-4xl font-semibold text-ink-900 md:text-5xl" style={{ fontFamily: 'var(--font-display)' }}>
-            Vos ruchers, en un coup d'œil
+            Ruchers
           </h1>
           <p className="mt-2 max-w-lg text-sm text-ink-900/50">
             Chiffres clés du 1<sup>er</sup> janvier au 31 décembre {year} · clôture et archivage automatiques chaque 1<sup>er</sup> janvier.
@@ -165,7 +165,15 @@ export default function DashboardPage() {
       </section>
 
       {selected && (
-        <HiveDetailDialog hive={selected} hives={hives} isAdmin={isAdmin} onClose={() => setSelectedId(null)} onSave={updateHive} />
+        <HiveDetailDialog
+          hive={selected}
+          hives={hives}
+          isAdmin={isAdmin}
+          canEditInfo={Boolean(myBeekeeperId) && selected.beekeeperId === myBeekeeperId}
+          onClose={() => setSelectedId(null)}
+          onSave={updateHive}
+          onSaveInfo={updateHiveInfo}
+        />
       )}
     </main>
   )

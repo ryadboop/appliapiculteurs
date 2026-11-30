@@ -60,6 +60,7 @@ export function AuthProvider({ children }) {
     user: session?.user ?? null,
     isAdmin,
     myBeekeeperId,
+    isBeekeeper: Boolean(myBeekeeperId),
     loading,
     signIn,
     signOut,

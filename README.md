@@ -112,3 +112,12 @@ les migrations 002 à 005 déjà appliquées). Elle renomme la colonne
 `hive_visits.visit_date` (date) en `visited_at` (timestamptz, défaut
 `now()`), pour que chaque passage enregistre désormais la date **et**
 l'heure exactes au moment de la validation, sans saisie manuelle.
+
+## Refonte (migration 007) — rôles, « Mes ruches », Analytics
+
+**À faire avant/avec le déploiement :** exécuter `supabase/migration_007_roles_planning_analytics.sql` dans Supabase → SQL Editor.
+
+- **Admin** : accès total (Ruchers, Passages, Animations, Analytics, Admin avec « Comptes & accès »).
+- **Apiculteur** : « Mes ruches » (passages à faire, date prévue, photo + commentaire), Ruchers, Passages, Animations. Il peut mettre à jour les fiches client de ses ruchers (nom, adresse, GPS, contact, accès) mais jamais les prix/CA/nombre de ruches/dates de contrat (verrouillé en base).
+- **Comptes** : créer l'utilisateur dans Supabase → Authentication → Users, puis le rattacher à un apiculteur dans Admin → Comptes & accès.
+- **Photos** : réduites (1600 px) puis stockées dans Supabase Storage (bucket `visit-photos`).

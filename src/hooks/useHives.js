@@ -20,6 +20,10 @@ function fromRow(row) {
     hostHiveId: row.host_hive_id,
     latitude: row.latitude,
     longitude: row.longitude,
+    contactName: row.contact_name ?? '',
+    contactPhone: row.contact_phone ?? '',
+    contactEmail: row.contact_email ?? '',
+    accessNotes: row.access_notes ?? '',
     price: row.price, // null pour un compte standard (masqué par la vue)
     revenue: row.base_revenue == null ? null : effectiveRevenue(row.hive_count, row.price),
     status: row.status ?? computeStatus(row.start_date),
@@ -111,12 +115,44 @@ export function useHives() {
         latitude: 'latitude',
         longitude: 'longitude',
         price: 'price',
+        contactName: 'contact_name',
+        contactPhone: 'contact_phone',
+        contactEmail: 'contact_email',
+        accessNotes: 'access_notes',
       }
       const payload = {}
       for (const [jsKey, dbKey] of Object.entries(map)) {
         if (patch[jsKey] !== undefined) payload[dbKey] = patch[jsKey]
       }
       const { error } = await supabase.from('hives').update(payload).eq('id', id)
+      await refetch()
+      if (error) throw error
+    },
+    [refetch]
+  )
+
+  /**
+   * Mise à jour de la fiche par un apiculteur : passe par une fonction
+   * serveur qui n'accepte QUE les champs d'information (nom, client, adresse,
+   * GPS, contact, accès) sur un rucher qui lui est assigné — jamais le prix,
+   * le nombre de ruches ni la date de contrat.
+   */
+  const updateHiveInfo = useCallback(
+    async (id, info) => {
+      const { error } = await supabase.rpc('update_hive_info', {
+        p_id: id,
+        p_name: info.name,
+        p_client: info.client,
+        p_site: info.site,
+        p_region: info.region,
+        p_placement_detail: info.placementDetail,
+        p_latitude: info.latitude,
+        p_longitude: info.longitude,
+        p_contact_name: info.contactName,
+        p_contact_phone: info.contactPhone,
+        p_contact_email: info.contactEmail,
+        p_access_notes: info.accessNotes,
+      })
       await refetch()
       if (error) throw error
     },
@@ -132,5 +168,5 @@ export function useHives() {
     [refetch]
   )
 
-  return { hives, loading, error, addHive, updateHive, removeHive, refetch }
+  return { hives, loading, error, addHive, updateHive, updateHiveInfo, removeHive, refetch }
 }

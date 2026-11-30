@@ -30,7 +30,7 @@ function Row({ label, value }) {
   )
 }
 
-export default function HiveDetailDialog({ hive, hives, isAdmin, onClose, onSave }) {
+export default function HiveDetailDialog({ hive, hives, isAdmin, canEditInfo = false, onClose, onSave, onSaveInfo }) {
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -56,6 +56,10 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, onClose, onSave
       latitude: hive.latitude == null ? '' : String(hive.latitude),
       longitude: hive.longitude == null ? '' : String(hive.longitude),
       price: hive.price == null ? '' : String(hive.price),
+      contactName: hive.contactName ?? '',
+      contactPhone: hive.contactPhone ?? '',
+      contactEmail: hive.contactEmail ?? '',
+      accessNotes: hive.accessNotes ?? '',
     })
   }, [hive])
 
@@ -88,6 +92,23 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, onClose, onSave
     setSaving(true)
     setError(null)
     try {
+      if (!isAdmin) {
+        await onSaveInfo(hive.id, {
+          name: form.name,
+          client: form.client,
+          site: form.site,
+          region: form.region,
+          placementDetail: form.placementDetail,
+          latitude: lat,
+          longitude: lng,
+          contactName: form.contactName,
+          contactPhone: form.contactPhone,
+          contactEmail: form.contactEmail,
+          accessNotes: form.accessNotes,
+        })
+        setEditing(false)
+        return
+      }
       await onSave(hive.id, {
         name: form.name.trim(),
         client: form.client.trim(),
@@ -103,10 +124,14 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, onClose, onSave
         latitude: lat,
         longitude: lng,
         price: customPrice,
+        contactName: form.contactName.trim(),
+        contactPhone: form.contactPhone.trim(),
+        contactEmail: form.contactEmail.trim(),
+        accessNotes: form.accessNotes.trim(),
       })
       setEditing(false)
-    } catch {
-      setError('Modification impossible — seuls les administrateurs peuvent modifier un rucher.')
+    } catch (err) {
+      setError(err?.message || 'Modification impossible.')
     } finally {
       setSaving(false)
     }
@@ -147,6 +172,22 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, onClose, onSave
                   )}
                 </>
               )}
+              <Row label="Contact sur place" value={hive.contactName} />
+              <div className="rounded-2xl border border-forest-100 bg-cream-50 px-4 py-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-ink-900/40">Téléphone / e-mail</p>
+                <p className="mt-0.5 text-sm font-medium text-ink-900 break-words">
+                  {hive.contactPhone ? <a className="text-forest-700 underline" href={`tel:${hive.contactPhone.replace(/\s/g, '')}`}>{hive.contactPhone}</a> : '—'}
+                  {hive.contactEmail && (
+                    <>
+                      {' · '}
+                      <a className="text-forest-700 underline" href={`mailto:${hive.contactEmail}`}>{hive.contactEmail}</a>
+                    </>
+                  )}
+                </p>
+              </div>
+              <div className="sm:col-span-2">
+                <Row label="Consignes d'accès" value={hive.accessNotes} />
+              </div>
               <Row label="Coordonnées GPS" value={formatCoords(hive.latitude, hive.longitude)} />
               <Row label="Début d'engagement" value={new Date(hive.startDate).toLocaleDateString('fr-FR')} />
               {isAdmin && <Row label="Prix total facturé" value={formatEuro(hive.revenue)} />}
@@ -195,6 +236,28 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, onClose, onSave
               </select>
             </div>
             <div>
+              <label className={labelClass}>Adresse exacte</label>
+              <input value={form.placementDetail} onChange={(e) => set('placementDetail', e.target.value)} className={inputClass} />
+            </div>
+            <div>
+              <label className={labelClass}>Nom du contact sur place</label>
+              <input value={form.contactName} onChange={(e) => set('contactName', e.target.value)} className={inputClass} />
+            </div>
+            <div>
+              <label className={labelClass}>Téléphone</label>
+              <input type="tel" inputMode="tel" value={form.contactPhone} onChange={(e) => set('contactPhone', e.target.value)} className={inputClass} />
+            </div>
+            <div>
+              <label className={labelClass}>E-mail</label>
+              <input type="email" value={form.contactEmail} onChange={(e) => set('contactEmail', e.target.value)} className={inputClass} />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelClass}>Consignes d'accès (code, badge, horaires…)</label>
+              <textarea rows={2} value={form.accessNotes} onChange={(e) => set('accessNotes', e.target.value)} className="w-full rounded-xl border border-forest-100 bg-cream-50 px-3.5 py-2.5 text-sm text-ink-900 outline-none focus:ring-2 focus:ring-honey-400 resize-none" />
+            </div>
+            {isAdmin && (
+              <>
+            <div>
               <label className={labelClass}>Implantation</label>
               <select value={form.placement} onChange={(e) => set('placement', e.target.value)} className={inputClass}>
                 {PLACEMENTS.map((p) => (
@@ -203,10 +266,6 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, onClose, onSave
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className={labelClass}>Adresse exacte</label>
-              <input value={form.placementDetail} onChange={(e) => set('placementDetail', e.target.value)} className={inputClass} />
             </div>
 
             {form.placement === 'partage' && (
@@ -278,6 +337,9 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, onClose, onSave
               />
             </div>
 
+              </>
+            )}
+
             <div className="sm:col-span-2">
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-sm font-medium text-ink-900/80">Coordonnées GPS</label>
@@ -298,8 +360,8 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, onClose, onSave
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-forest-100 px-6 py-4">
-        <p className="text-xs text-ink-900/40">{isAdmin ? 'Accès administrateur' : 'Lecture seule'}</p>
-        {isAdmin ? (
+        <p className="text-xs text-ink-900/40">{isAdmin ? 'Accès administrateur' : canEditInfo ? 'Tu peux mettre à jour la fiche (hors tarifs)' : 'Lecture seule'}</p>
+        {isAdmin || canEditInfo ? (
           editing ? (
             <div className="flex gap-2">
               <button onClick={() => setEditing(false)} className="rounded-xl px-4 py-2 text-sm font-medium text-ink-900/60 hover:bg-cream-50 transition">

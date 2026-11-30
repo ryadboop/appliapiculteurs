@@ -12,6 +12,7 @@ function fromRow(row) {
     intervenantName: row.intervenant_name,
     comment: row.comment,
     createdAt: row.created_at,
+    createdBy: row.created_by,
   }
 }
 
@@ -48,6 +49,26 @@ export function useAnimations() {
     [refetch]
   )
 
+  const updateAnimation = useCallback(
+    async (id, a) => {
+      const { error } = await supabase
+        .from('animations')
+        .update({
+          hive_id: a.hiveId,
+          location_type: a.locationType,
+          custom_address: a.locationType === 'autre' ? a.customAddress.trim() : '',
+          animation_date: a.date,
+          beekeeper_id: a.beekeeperId || null,
+          intervenant_name: a.beekeeperId ? '' : a.intervenantName.trim(),
+          comment: a.comment?.trim() || null,
+        })
+        .eq('id', id)
+      if (error) throw error
+      await refetch()
+    },
+    [refetch]
+  )
+
   const removeAnimation = useCallback(
     async (id) => {
       const { error } = await supabase.from('animations').delete().eq('id', id)
@@ -57,5 +78,5 @@ export function useAnimations() {
     [refetch]
   )
 
-  return { animations, loading, addAnimation, removeAnimation, refetch }
+  return { animations, loading, addAnimation, updateAnimation, removeAnimation, refetch }
 }

@@ -3,12 +3,13 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useBeekeepers } from '../hooks/useBeekeepers'
 import { useHives } from '../hooks/useHives'
 import { useHiveVisits } from '../hooks/useHiveVisits'
+import AccountsPanel from '../components/AccountsPanel'
 import { useAuditLog } from '../hooks/useAuditLog'
 import { downloadCsv, dateStamp } from '../lib/csv'
 import { placementLabel, shareRoleLabel, statusLabel } from '../lib/hives'
 
 export default function AdminPage() {
-  const { beekeepers, loading, addBeekeeper, removeBeekeeper } = useBeekeepers()
+  const { beekeepers, loading, addBeekeeper, removeBeekeeper, refetch: refetchBeekeepers } = useBeekeepers()
   const { hives } = useHives()
   const { visits } = useHiveVisits()
   const { entries: auditEntries, loading: auditLoading, restoreHive } = useAuditLog()
@@ -157,8 +158,8 @@ export default function AdminPage() {
           Apiculteurs partenaires
         </h2>
         <p className="mt-1 text-sm text-ink-900/50">
-          Cette liste alimente le menu déroulant du formulaire "Ajouter une ruche". Lier un apiculteur à un compte de
-          connexion (pour qu'il voie ses ruchers en premier) se fera à l'étape suivante, quand on créera ses accès.
+          Cette liste alimente le menu déroulant du formulaire "Ajouter une ruche". Ajoute ici le nom de chaque apiculteur, puis
+          rattache-le à son compte dans « Comptes &amp; accès » ci-dessous.
         </p>
 
         <form onSubmit={submit} className="mt-4 flex flex-wrap items-end gap-3">
@@ -212,13 +213,7 @@ export default function AdminPage() {
         </div>
       </section>
 
-      <section className="glass-card mt-5 rounded-3xl p-6 text-center">
-        <p className="text-ink-900 font-medium">La création des accès (comptes) reste à connecter.</p>
-        <p className="mt-2 text-sm text-ink-900/50 max-w-md mx-auto">
-          En attendant, crée les comptes depuis Supabase (Authentication &gt; Users), puis lie chacun à son profil
-          apiculteur avec une ligne SQL — je te la donne quand tu es prêt à créer les premiers accès.
-        </p>
-      </section>
+      <AccountsPanel beekeepers={beekeepers} onChanged={refetchBeekeepers} />
 
       <section className="glass-card mt-5 rounded-3xl p-6">
         <h2 className="text-lg font-semibold text-ink-900" style={{ fontFamily: 'var(--font-display)' }}>

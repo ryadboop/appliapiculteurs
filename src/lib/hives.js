@@ -154,3 +154,51 @@ export function nextVisitDue(lastVisitDate, hiveStartDate, now = today()) {
     isOverdue: joursRestants < 0,
   }
 }
+
+/** Date locale (pas UTC) au format AAAA-MM-JJ — évite d'être décalé d'un jour la nuit. */
+export function localISODate(d = new Date()) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+/** "12 déc." / "12 décembre 2026" à partir d'une date ISO ou d'un Date. */
+export function formatDate(value, opts = { day: 'numeric', month: 'short' }) {
+  if (!value) return '—'
+  return new Date(value).toLocaleDateString('fr-FR', opts)
+}
+
+export function formatDateTime(value) {
+  if (!value) return '—'
+  const d = new Date(value)
+  return `${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+}
+
+/**
+ * État d'un rucher vis-à-vis des passages mensuels.
+ *   kind : 'pending' (pas encore installé) | 'overdue' | 'soon' | 'planned' | 'ok'
+ *   Le plan (date prévue par l'apiculteur) est ignoré s'il est déjà passé.
+ */
+export function visitState(hive, lastVisit, plan, now = today()) {
+  if (hive.status === 'pending') {
+    return { kind: 'pending', daysUntilDue: Infinity, dueDate: null, plannedDate: null, label: 'Pas encore installé' }
+  }
+  const due = nextVisitDue(lastVisit?.visitedAt, hive.startDate, now)
+  const plannedDate = plan?.plannedDate && plan.plannedDate >= localISODate(now) ? plan.plannedDate : null
+  let kind = 'ok'
+  let label = `Prochain passage vers le ${formatDate(due.dueDate)}`
+  if (due.isOverdue) {
+    kind = 'overdue'
+    label = `En retard de ${Math.abs(due.daysUntilDue)} jour${Math.abs(due.daysUntilDue) > 1 ? 's' : ''}`
+  } else if (due.isDueSoon) {
+    kind = 'soon'
+    label = due.daysUntilDue === 0 ? "À faire aujourd'hui" : `À faire d'ici ${due.daysUntilDue} jour${due.daysUntilDue > 1 ? 's' : ''}`
+  } else if (plannedDate) {
+    kind = 'planned'
+    label = `Planifié le ${formatDate(plannedDate)}`
+  }
+  return { kind, daysUntilDue: due.daysUntilDue, dueDate: due.dueDate, plannedDate, label }
+}
+
+export const VISIT_KIND_ORDER = { overdue: 0, soon: 1, planned: 2, ok: 3, pending: 4 }

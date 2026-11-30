@@ -5,34 +5,39 @@ import { useHives } from '../hooks/useHives'
 import { useBeekeepers } from '../hooks/useBeekeepers'
 import { useAnimations } from '../hooks/useAnimations'
 import Modal from '../components/Modal'
+import { localISODate } from '../lib/hives'
 
 const inputClass =
   'h-11 w-full rounded-xl border border-forest-100 bg-cream-50 px-3.5 text-sm text-ink-900 outline-none focus:ring-2 focus:ring-honey-400 focus:border-honey-400 transition'
 const labelClass = 'block text-sm font-medium text-ink-900/80 mb-1.5'
 
 export default function AnimationsPage() {
-  const { isAdmin } = useAuth()
+  const { isAdmin, user, myBeekeeperId } = useAuth()
   const { hives } = useHives()
   const { beekeepers } = useBeekeepers()
-  const { animations, loading, addAnimation, removeAnimation } = useAnimations()
-  const [open, setOpen] = useState(false)
+  const { animations, loading, addAnimation, updateAnimation, removeAnimation } = useAnimations()
+  const [modal, setModal] = useState(null) // null | { animation? }
+  const myHives = useMemo(() => (isAdmin ? hives : hives.filter((h) => h.beekeeperId === myBeekeeperId)), [hives, isAdmin, myBeekeeperId])
 
   const parHive = useMemo(() => Object.fromEntries(hives.map((h) => [h.id, h])), [hives])
   const parBeekeeper = useMemo(() => Object.fromEntries(beekeepers.map((b) => [b.id, b])), [beekeepers])
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localISODate()
   const aVenir = animations.filter((a) => a.date >= today)
   const passees = animations.filter((a) => a.date < today)
 
-  if (!isAdmin) {
+  if (!isAdmin && !myBeekeeperId) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-5 py-10 md:px-8 md:py-14">
-        <div className="glass-card mt-2 rounded-3xl p-8 text-center">
-          <p className="text-ink-900 font-medium">Cette page est réservée aux administrateurs.</p>
+      <main className="mx-auto w-full max-w-3xl px-5 py-10">
+        <div className="glass-card rounded-3xl p-8 text-center">
+          <p className="font-medium text-ink-900">Ton compte n'est lié à aucun apiculteur.</p>
+          <p className="mt-2 text-sm text-ink-900/50">Demande à un administrateur de le rattacher à ton nom.</p>
         </div>
       </main>
     )
   }
+
+  const canDelete = (a) => isAdmin || a.createdBy === user?.id
 
   const remove = async (a) => {
     if (!window.confirm(`Supprimer cette animation du ${new Date(a.date).toLocaleDateString('fr-FR')} ?`)) return
@@ -40,17 +45,17 @@ export default function AnimationsPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-5 py-10 md:px-8 md:py-14">
+    <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 md:py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold text-ink-900 md:text-4xl" style={{ fontFamily: 'var(--font-display)' }}>
             Animations
           </h1>
-          <p className="mt-2 max-w-lg text-sm text-ink-900/50">Interventions planifiées sur ou hors des ruchers.</p>
+          <p className="mt-2 max-w-lg text-sm text-ink-900/50">{isAdmin ? 'Interventions planifiées sur ou hors des ruchers.' : 'Les animations sur tes ruchers ou celles où tu interviens.'}</p>
         </div>
         <button
-          onClick={() => setOpen(true)}
-          className="flex items-center gap-2 rounded-2xl bg-honey-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-honey-600 transition shrink-0"
+          onClick={() => setModal({})}
+          className="flex h-11 items-center gap-2 rounded-2xl bg-honey-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-honey-600 transition shrink-0"
         >
           <PlusIcon className="w-4 h-4" /> Ajouter une animation
         </button>
@@ -60,19 +65,23 @@ export default function AnimationsPage() {
 
       {!loading && (
         <>
-          <Section title="À venir" items={aVenir} parHive={parHive} parBeekeeper={parBeekeeper} onDelete={remove} empty="Aucune animation planifiée." />
-          <Section title="Passées" items={[...passees].reverse()} parHive={parHive} parBeekeeper={parBeekeeper} onDelete={remove} empty="Aucune animation passée." muted />
+          <Section title="À venir" items={aVenir} parHive={parHive} parBeekeeper={parBeekeeper} onDelete={remove} onEdit={(a) => setModal({ animation: a })} canDelete={canDelete} empty="Aucune animation planifiée." />
+          <Section title="Passées" items={[...passees].reverse()} parHive={parHive} parBeekeeper={parBeekeeper} onDelete={remove} onEdit={(a) => setModal({ animation: a })} canDelete={canDelete} empty="Aucune animation passée." muted />
         </>
       )}
 
-      {open && (
+      {modal && (
         <AddAnimationModal
-          hives={hives}
+          key={modal.animation?.id ?? 'new'}
+          initial={modal.animation}
+          hives={myHives}
           beekeepers={beekeepers}
-          onClose={() => setOpen(false)}
+          defaultBeekeeperId={myBeekeeperId}
+          onClose={() => setModal(null)}
           onSubmit={async (payload) => {
-            await addAnimation(payload)
-            setOpen(false)
+            if (modal.animation) await updateAnimation(modal.animation.id, payload)
+            else await addAnimation(payload)
+            setModal(null)
           }}
         />
       )}
@@ -80,7 +89,7 @@ export default function AnimationsPage() {
   )
 }
 
-function Section({ title, items, parHive, parBeekeeper, onDelete, empty, muted }) {
+function Section({ title, items, parHive, parBeekeeper, onDelete, onEdit, canDelete, empty, muted }) {
   return (
     <section className="mt-8">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-900/40 mb-3">{title}</h2>
@@ -114,13 +123,24 @@ function Section({ title, items, parHive, parBeekeeper, onDelete, empty, muted }
                     </p>
                     {a.comment && <p className="text-xs text-ink-900/60 mt-1.5 italic">« {a.comment} »</p>}
                   </div>
-                  <button
-                    onClick={() => onDelete(a)}
-                    className="flex size-8 items-center justify-center rounded-lg text-ink-900/40 hover:bg-red-50 hover:text-red-600 transition shrink-0"
-                    aria-label="Supprimer"
-                  >
-                    <TrashIcon className="w-4 h-4" />
-                  </button>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      onClick={() => onEdit(a)}
+                      className="flex size-10 items-center justify-center rounded-lg text-ink-900/40 hover:bg-forest-100 hover:text-forest-800 transition"
+                      aria-label="Modifier"
+                    >
+                      <PencilIcon className="w-4 h-4" />
+                    </button>
+                    {canDelete(a) && (
+                      <button
+                        onClick={() => onDelete(a)}
+                        className="flex size-10 items-center justify-center rounded-lg text-ink-900/40 hover:bg-red-50 hover:text-red-600 transition"
+                        aria-label="Supprimer"
+                      >
+                        <TrashIcon className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                 </motion.div>
               )
             })}
@@ -131,15 +151,15 @@ function Section({ title, items, parHive, parBeekeeper, onDelete, empty, muted }
   )
 }
 
-function AddAnimationModal({ hives, beekeepers, onClose, onSubmit }) {
-  const [hiveId, setHiveId] = useState('')
-  const [locationType, setLocationType] = useState('site')
-  const [customAddress, setCustomAddress] = useState('')
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
-  const [intervenantMode, setIntervenantMode] = useState('beekeeper')
-  const [beekeeperId, setBeekeeperId] = useState('')
-  const [intervenantName, setIntervenantName] = useState('')
-  const [comment, setComment] = useState('')
+function AddAnimationModal({ initial, hives, beekeepers, defaultBeekeeperId, onClose, onSubmit }) {
+  const [hiveId, setHiveId] = useState(initial?.hiveId ?? '')
+  const [locationType, setLocationType] = useState(initial?.locationType ?? 'site')
+  const [customAddress, setCustomAddress] = useState(initial?.customAddress ?? '')
+  const [date, setDate] = useState(initial?.date ?? localISODate())
+  const [intervenantMode, setIntervenantMode] = useState(initial && !initial.beekeeperId ? 'autre' : 'beekeeper')
+  const [beekeeperId, setBeekeeperId] = useState(initial?.beekeeperId ?? defaultBeekeeperId ?? '')
+  const [intervenantName, setIntervenantName] = useState(initial?.intervenantName ?? '')
+  const [comment, setComment] = useState(initial?.comment ?? '')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
 
@@ -177,7 +197,7 @@ function AddAnimationModal({ hives, beekeepers, onClose, onSubmit }) {
     <Modal open onClose={onClose} maxWidth="max-w-lg">
       <form onSubmit={submit} className="p-6">
         <h3 className="text-lg font-semibold text-ink-900" style={{ fontFamily: 'var(--font-display)' }}>
-          Nouvelle animation
+          {initial ? "Modifier l'animation" : 'Nouvelle animation'}
         </h3>
 
         <div className="mt-5 space-y-4">
@@ -291,7 +311,7 @@ function AddAnimationModal({ hives, beekeepers, onClose, onSubmit }) {
             disabled={!valid || submitting}
             className="rounded-xl bg-honey-500 px-4 py-2 text-sm font-semibold text-white hover:bg-honey-600 transition disabled:opacity-40"
           >
-            {submitting ? 'Enregistrement…' : "Ajouter l'animation"}
+            {submitting ? 'Enregistrement…' : initial ? 'Enregistrer' : "Ajouter l'animation"}
           </button>
         </div>
       </form>
@@ -299,6 +319,14 @@ function AddAnimationModal({ hives, beekeepers, onClose, onSubmit }) {
   )
 }
 
+function PencilIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  )
+}
 function PlusIcon(props) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
