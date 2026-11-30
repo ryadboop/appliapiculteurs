@@ -27,6 +27,7 @@ export default defineConfig({
       workbox: {
         skipWaiting: false,
         clientsClaim: true,
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

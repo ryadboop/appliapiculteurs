@@ -5,6 +5,8 @@ import { useHives } from '../hooks/useHives'
 import { useBeekeepers } from '../hooks/useBeekeepers'
 import { useAnimations } from '../hooks/useAnimations'
 import Modal from '../components/Modal'
+import { MyAvailability, TeamAvailability } from '../components/AvailabilityPanels'
+import { useAvailabilities } from '../hooks/useAvailabilities'
 import { localISODate } from '../lib/hives'
 
 const inputClass =
@@ -13,6 +15,7 @@ const labelClass = 'block text-sm font-medium text-ink-900/80 mb-1.5'
 
 export default function AnimationsPage() {
   const { isAdmin, user, myBeekeeperId } = useAuth()
+  const availabilities = useAvailabilities()
   const { hives } = useHives()
   const { beekeepers } = useBeekeepers()
   const { animations, loading, addAnimation, updateAnimation, removeAnimation } = useAnimations()
@@ -59,6 +62,11 @@ export default function AnimationsPage() {
         >
           <PlusIcon className="w-4 h-4" /> Ajouter une animation
         </button>
+      </div>
+
+      <div className={`mt-6 grid gap-5 ${myBeekeeperId && isAdmin ? "lg:grid-cols-2" : "max-w-xl"}`}>
+        {myBeekeeperId && <MyAvailability beekeeperId={myBeekeeperId} rows={availabilities.rows} setSlots={availabilities.setSlots} />}
+        {isAdmin && <TeamAvailability beekeepers={beekeepers} rows={availabilities.rows} />}
       </div>
 
       {loading && <div className="glass-card mt-8 rounded-3xl px-6 py-14 text-center text-sm text-ink-900/40">Chargement…</div>}

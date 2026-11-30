@@ -121,3 +121,15 @@ l'heure exactes au moment de la validation, sans saisie manuelle.
 - **Apiculteur** : « Mes ruches » (passages à faire, date prévue, photo + commentaire), Ruchers, Passages, Animations. Il peut mettre à jour les fiches client de ses ruchers (nom, adresse, GPS, contact, accès) mais jamais les prix/CA/nombre de ruches/dates de contrat (verrouillé en base).
 - **Comptes** : créer l'utilisateur dans Supabase → Authentication → Users, puis le rattacher à un apiculteur dans Admin → Comptes & accès.
 - **Photos** : réduites (1600 px) puis stockées dans Supabase Storage (bucket `visit-photos`).
+
+## Notifications & disponibilités (migration 008)
+
+1. Exécuter `supabase/migration_008_notifications_availabilities.sql` dans Supabase → SQL Editor.
+2. **Cloche (dans l'appli)** : fonctionne dès la migration (passage ≤ 10 j / en retard, passage prévu demain, rucher assigné/retiré, animation nouvelle/modifiée/annulée, fiche client modifiée).
+3. **Notifications téléphone** : variables d'environnement Netlify
+   - `VITE_VAPID_PUBLIC_KEY` (clé publique, utilisée au build)
+   - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (ex. `mailto:contact@izigreen.fr`)
+   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (⚠️ clé secrète, uniquement dans Netlify, jamais dans le code)
+   puis redéployer. La fonction `netlify/functions/push-dispatch.mjs` tourne toutes les 5 min (envoi entre 7 h et 21 h).
+   Sur iPhone : ajouter l'appli à l'écran d'accueil, puis activer depuis la cloche.
+4. **Disponibilités** : onglet Animations — l'apiculteur coche matin / après-midi ; l'admin voit les créneaux communs.

@@ -1,6 +1,7 @@
 import { Link, NavLink as RRLink, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useAuth } from '../hooks/useAuth'
+import NotificationBell from './NotificationBell'
 import izigreenLogo from '../assets/izigreen-logo.png'
 import { HomeIcon, HexIcon, CalendarIcon, SparkleIcon, ChartIcon, ShieldIcon, LogoutIcon } from './icons'
 
@@ -68,7 +69,8 @@ export default function Navbar() {
               <TopLink key={t.to} {...t} />
             ))}
           </div>
-          <div className="ml-auto flex items-center gap-2 shrink-0">
+          <div className="ml-auto flex items-center gap-1 shrink-0">
+            <NotificationBell />
             <span className="hidden sm:inline-flex rounded-full bg-forest-100 px-2.5 py-0.5 text-[11px] font-semibold text-forest-800">
               {isAdmin ? 'Admin' : 'Apiculteur'}
             </span>
