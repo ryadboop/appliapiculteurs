@@ -4,7 +4,10 @@
 // Variables d'environnement Netlify requises :
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT
 import { createClient } from '@supabase/supabase-js'
-import webpush from 'web-push'
+import * as webpushModule from 'web-push'
+
+// web-push est un module CommonJS : selon le bundler, l'API est sur `default` ou sur le module lui-même.
+const webpush = webpushModule.default ?? webpushModule
 
 export const config = { schedule: '*/5 * * * *' }
 
