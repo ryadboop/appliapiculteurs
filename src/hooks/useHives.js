@@ -57,7 +57,7 @@ export function useHives() {
 
     if (isAdmin) {
       const channel = supabase
-        .channel('hives-realtime')
+        .channel(`hives-realtime-${Math.random().toString(36).slice(2)}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'hives' }, () => refetch())
         .subscribe()
       return () => supabase.removeChannel(channel)
