@@ -1,17 +1,14 @@
 import { useEffect, useState } from 'react'
 import Modal from './Modal'
 import { HoneycombPattern } from './Hero'
-import EngagementRing from './EngagementRing'
+import ContractsPanel from './ContractsPanel'
 import { useBeekeepers } from '../hooks/useBeekeepers'
 import {
   PLACEMENTS,
   REGIONS,
   SHARE_ROLES,
   annualRevenue,
-  engagementProgress,
   formatCoords,
-  formatEuro,
-  engagementLabel,
   placementLabel,
   shareRoleLabel,
   sharedHosts,
@@ -44,7 +41,7 @@ function QuickAction({ href, label, d, external }) {
   )
 }
 
-export default function HiveDetailDialog({ hive, hives, isAdmin, canEditInfo = false, onClose, onSave, onSaveInfo }) {
+export default function HiveDetailDialog({ hive, hives, isAdmin, canEditInfo = false, contractActions, onClose, onSave, onSaveInfo }) {
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -66,7 +63,7 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, canEditInfo = f
       shareRole: hive.shareRole ?? '',
       hostHiveId: hive.hostHiveId ?? '',
       startDate: hive.startDate,
-      hiveCount: hive.hiveCount,
+      hiveCount: hive.contracts[0].hiveCount,
       latitude: hive.latitude == null ? '' : String(hive.latitude),
       longitude: hive.longitude == null ? '' : String(hive.longitude),
       price: hive.price == null ? '' : String(hive.price),
@@ -151,8 +148,6 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, canEditInfo = f
     }
   }
 
-  const progress = engagementProgress(hive.startDate)
-
   return (
     <Modal open onClose={onClose} maxWidth="max-w-2xl">
       <div className="gradient-forest relative overflow-hidden px-6 pb-6 pt-6 text-white rounded-t-3xl">
@@ -219,18 +214,9 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, canEditInfo = f
                 <Row label="Consignes d'accès" value={hive.accessNotes} />
               </div>
               <Row label="Coordonnées GPS" value={formatCoords(hive.latitude, hive.longitude)} />
-              <Row label="Début d'engagement" value={new Date(hive.startDate).toLocaleDateString('fr-FR')} />
-              {isAdmin && <Row label="Prix total facturé" value={formatEuro(hive.revenue)} />}
             </div>
 
-            <div className="rounded-2xl border border-forest-100 bg-cream-50 p-4">
-              <EngagementRing
-                progress={progress}
-                size={64}
-                label={engagementLabel(hive)}
-                sublabel={`Engagement initial 3 ans, puis reconduction tacite annuelle · depuis le ${new Date(hive.startDate).toLocaleDateString('fr-FR')}`}
-              />
-            </div>
+            <ContractsPanel hive={hive} isAdmin={isAdmin} actions={contractActions} />
 
             {hive.latitude != null && hive.longitude != null && (
               <iframe
@@ -343,7 +329,7 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, canEditInfo = f
               </select>
             </div>
             <div>
-              <label className={labelClass}>Nombre de ruches</label>
+              <label className={labelClass}>{hive.contracts.length > 1 ? 'Ruches du contrat 1' : 'Nombre de ruches'}</label>
               <input
                 type="number"
                 min={1}
@@ -357,7 +343,7 @@ export default function HiveDetailDialog({ hive, hives, isAdmin, canEditInfo = f
               <input type="date" value={form.startDate} onChange={(e) => set('startDate', e.target.value)} className={inputClass} />
             </div>
             <div>
-              <label className={labelClass}>Prix total (€ HT / an)</label>
+              <label className={labelClass}>{hive.contracts.length > 1 ? 'Prix du contrat 1 (€ HT / an)' : 'Prix total (€ HT / an)'}</label>
               <input
                 inputMode="decimal"
                 placeholder={String(annualRevenue(form.hiveCount))}

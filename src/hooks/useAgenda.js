@@ -14,7 +14,8 @@ export function useAgenda({ onlyMine }) {
   const [modal, setModal] = useState(null) // { type: 'log'|'plan'|'edit', hive, visit }
 
   const rows = useMemo(() => {
-    const base = onlyMine || !isAdmin ? hives.filter((h) => h.beekeeperId === myBeekeeperId) : hives
+    const active = hives.filter((h) => h.status !== 'ended')
+    const base = onlyMine || !isAdmin ? active.filter((h) => h.beekeeperId === myBeekeeperId) : active
     return base
       .map((h) => {
         const lastVisit = lastVisitByHive[h.id]

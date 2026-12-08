@@ -1,9 +1,10 @@
+import { useState } from 'react'
 import { Link, NavLink as RRLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import NotificationBell from './NotificationBell'
 import { HoneycombPattern } from './Hero'
 import logoWhite from '../assets/izigreen-logo-white.png'
-import { HomeIcon, HexIcon, CalendarIcon, SparkleIcon, ChartIcon, ShieldIcon, LogoutIcon } from './icons'
+import { HomeIcon, HexIcon, CalendarIcon, SparkleIcon, ChartIcon, ShieldIcon, LogoutIcon, EuroIcon, MoreIcon } from './icons'
 
 /** Onglets selon le rôle. Même liste pour le menu latéral (desktop) et la barre du bas (mobile). */
 export function useTabs() {
@@ -14,6 +15,7 @@ export function useTabs() {
   tabs.push({ to: '/passages', label: 'Passages', icon: CalendarIcon })
   tabs.push({ to: '/animations', label: 'Animations', icon: SparkleIcon })
   if (isAdmin) {
+    tabs.push({ to: '/facturation', label: 'Facturation', icon: EuroIcon })
     tabs.push({ to: '/analytics', label: 'Analytics', icon: ChartIcon })
     tabs.push({ to: '/admin', label: 'Admin', icon: ShieldIcon })
   }
@@ -40,6 +42,12 @@ function SideLink({ to, label, icon: Icon }) {
 export default function Navbar() {
   const { signOut, isAdmin, user } = useAuth()
   const tabs = useTabs()
+  const { pathname } = useLocation()
+  const [more, setMore] = useState(false)
+  // Mobile : 5 onglets au maximum. Pour un admin, Analytics et Admin passent sous « Plus ».
+  const extras = isAdmin ? tabs.filter((t) => t.to === '/analytics' || t.to === '/admin') : []
+  const mobileTabs = isAdmin ? tabs.filter((t) => t.to !== '/analytics' && t.to !== '/admin') : tabs
+  const moreActive = extras.some((t) => t.to === pathname)
   const initial = (user?.email || '?').charAt(0).toUpperCase()
 
   return (
@@ -86,7 +94,7 @@ export default function Navbar() {
         aria-label="Navigation principale"
       >
         <ul className="flex px-1.5 py-1.5">
-          {tabs.map(({ to, label, icon: Icon }) => (
+          {mobileTabs.map(({ to, label, icon: Icon }) => (
             <li key={to} className="relative min-w-0 flex-1 px-0.5 after:absolute after:right-0 after:top-3 after:bottom-3 after:w-px after:bg-[#e3ece7] last:after:hidden">
               <RRLink to={to} className={({ isActive }) => `flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] transition-colors ${isActive ? 'bg-forest-100 font-bold text-forest-800' : 'font-medium text-ink-900/60'}`}>
                 <Icon className="h-[22px] w-[22px]" />
@@ -94,8 +102,37 @@ export default function Navbar() {
               </RRLink>
             </li>
           ))}
+          {extras.length > 0 && (
+            <li className="relative min-w-0 flex-1 px-0.5">
+              <button
+                type="button"
+                aria-expanded={more}
+                onClick={() => setMore((m) => !m)}
+                className={`flex min-h-[52px] w-full flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] transition-colors ${moreActive || more ? 'bg-forest-100 font-bold text-forest-800' : 'font-medium text-ink-900/60'}`}
+              >
+                <MoreIcon className="h-[22px] w-[22px]" />
+                <span>Plus</span>
+              </button>
+            </li>
+          )}
         </ul>
       </nav>
+
+      {more && (
+        <div className="fixed inset-0 z-40 md:hidden" onClick={() => setMore(false)}>
+          <div
+            className="absolute inset-x-3 rounded-3xl border border-[#dce8e2] bg-white p-2 shadow-2xl"
+            style={{ bottom: 'calc(env(safe-area-inset-bottom) + 76px)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {extras.map(({ to, label, icon: Icon }) => (
+              <Link key={to} to={to} onClick={() => setMore(false)} className={`flex h-14 items-center gap-3 rounded-2xl px-4 text-base font-semibold ${pathname === to ? 'bg-forest-100 text-forest-800' : 'text-ink-900 hover:bg-cream-50'}`}>
+                <Icon className="h-5 w-5" /> {label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
     </>
   )
 }

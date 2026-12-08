@@ -9,6 +9,7 @@ export const statusLabel = {
   active: 'En cours',
   pending: 'À installer',
   renewal: 'Reconduction tacite',
+  ended: 'Terminé',
 }
 
 export const PLACEMENTS = [
@@ -217,8 +218,18 @@ export function nextAnniversary(startDate, now = today()) {
 
 /** Libellé de la jauge d'engagement : mois restants, ou reconduction tacite une fois les 3 ans passés. */
 export function engagementLabel(hive) {
+  if (hive.status === 'ended') return 'Contrat terminé'
   if (hive.status === 'renewal') {
     return `Reconduction tacite · prochaine facturation le ${nextAnniversary(hive.startDate).toLocaleDateString('fr-FR')}`
   }
   return `${monthsRemaining(hive.startDate)} mois restants`
+}
+
+/** "6 mois restants", "2 ans 11 mois restants". */
+export function formatRemaining(startDate, now = today()) {
+  const months = monthsRemaining(startDate, now)
+  if (months < 12) return `${months} mois restants`
+  const y = Math.floor(months / 12)
+  const m = months % 12
+  return `${y} an${y > 1 ? 's' : ''}${m ? ` ${m} mois` : ''} restants`
 }

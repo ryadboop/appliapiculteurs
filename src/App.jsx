@@ -10,6 +10,7 @@ import PassagesPage from './pages/PassagesPage'
 import AnimationsPage from './pages/AnimationsPage'
 import MesRuchesPage from './pages/MesRuchesPage'
 import AnalyticsPage from './pages/AnalyticsPage'
+import FacturationPage from './pages/FacturationPage'
 
 function AdminOnly({ children }) {
   const { isAdmin } = useAuth()
@@ -39,6 +40,7 @@ function AnimatedRoutes() {
           <Route path="/historique" element={<HistoriquePage />} />
           <Route path="/passages" element={<PassagesPage />} />
           <Route path="/animations" element={<AnimationsPage />} />
+          <Route path="/facturation" element={<AdminOnly><FacturationPage /></AdminOnly>} />
           <Route path="/analytics" element={<AdminOnly><AnalyticsPage /></AdminOnly>} />
           <Route path="/admin" element={<AdminOnly><AdminPage /></AdminOnly>} />
           <Route path="*" element={<Home />} />

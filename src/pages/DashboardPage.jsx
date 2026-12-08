@@ -18,11 +18,12 @@ const FILTERS = [
   { id: 'active', label: statusLabel.active },
   { id: 'pending', label: statusLabel.pending },
   { id: 'renewal', label: statusLabel.renewal },
+  { id: 'ended', label: 'Terminés' },
 ]
 
 export default function DashboardPage() {
   const { isAdmin, myBeekeeperId } = useAuth()
-  const { hives: hivesRaw, loading, error, addHive, updateHive, updateHiveInfo, removeHive } = useHives()
+  const { hives: hivesRaw, loading, error, addHive, updateHive, updateHiveInfo, removeHive, addContract, terminateContract, cancelTermination, removeContract } = useHives()
   const agenda = useAgenda({ onlyMine: false })
   const stateByHive = useMemo(() => Object.fromEntries(agenda.rows.map((r) => [r.hive.id, r.state])), [agenda.rows])
   const lateCount = agenda.counts.overdue
@@ -154,6 +155,7 @@ export default function DashboardPage() {
       {selected && (
         <HiveDetailDialog
           hive={selected}
+          contractActions={{ addContract, terminateContract, cancelTermination, removeContract }}
           hives={hives}
           isAdmin={isAdmin}
           canEditInfo={Boolean(myBeekeeperId) && selected.beekeeperId === myBeekeeperId}

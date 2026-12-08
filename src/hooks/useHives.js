@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './useAuth'
-import { computeStatus, effectiveRevenue } from '../lib/hives'
+import { computeStatus, effectiveRevenue, localISODate } from '../lib/hives'
 
 function fromRow(row) {
   return {
@@ -28,26 +28,128 @@ function fromRow(row) {
     revenue: row.base_revenue == null ? null : effectiveRevenue(row.hive_count, row.price),
     status: row.status ?? computeStatus(row.start_date),
     startYear: row.start_year,
+    _termination: {
+      serviceEndDate: row.service_end_date ?? null,
+      terminationRequestedOn: row.termination_requested_on ?? null,
+      terminationBalance: row.termination_balance ?? null,
+      terminationBalanceDue: row.termination_balance_due ?? null,
+      terminationReason: row.termination_reason ?? '',
+    },
+  }
+}
+
+/** Statut d'un contrat : terminé dès que la fin de service est atteinte, sinon pending / active / renewal. */
+function contractStatus(startDate, serviceEndDate) {
+  if (serviceEndDate && serviceEndDate <= localISODate()) return 'ended'
+  return computeStatus(startDate)
+}
+
+function buildContract({ id, hiveId, label, isPrincipal, hiveCount, startDate, price, baseRevenue, term }) {
+  const status = contractStatus(startDate, term.serviceEndDate)
+  return {
+    key: id ?? `main-${hiveId}`,
+    id, // null pour le contrat principal (la ligne de la fiche)
+    hiveId,
+    label,
+    isPrincipal,
+    hiveCount,
+    startDate,
+    price: price ?? null,
+    revenue: baseRevenue == null ? null : effectiveRevenue(hiveCount, price),
+    status,
+    terminating: Boolean(term.serviceEndDate) && status !== 'ended',
+    ...term,
+  }
+}
+
+function contractFromExtra(row, label) {
+  return buildContract({
+    id: row.id,
+    hiveId: row.hive_id,
+    label,
+    isPrincipal: false,
+    hiveCount: row.hive_count,
+    startDate: row.start_date,
+    price: row.price,
+    baseRevenue: row.base_revenue,
+    term: {
+      serviceEndDate: row.service_end_date ?? null,
+      terminationRequestedOn: row.termination_requested_on ?? null,
+      terminationBalance: row.termination_balance ?? null,
+      terminationBalanceDue: row.termination_balance_due ?? null,
+      terminationReason: row.termination_reason ?? '',
+    },
+  })
+}
+
+/** Regroupe les contrats d'une fiche : totaux, statut global, contrat qui pilote la jauge. */
+function aggregate(fiche, extras, isAdminView) {
+  const { _termination, ...base } = fiche
+  const main = buildContract({
+    id: null,
+    hiveId: fiche.id,
+    label: 'Contrat 1',
+    isPrincipal: true,
+    hiveCount: fiche.hiveCount,
+    startDate: fiche.startDate,
+    price: fiche.price,
+    baseRevenue: fiche.revenue,
+    term: _termination,
+  })
+  const contracts = [main, ...extras.map((row, i) => contractFromExtra(row, `Contrat ${i + 2}`))]
+  const live = contracts.filter((c) => c.status !== 'ended')
+  const pool = live.length ? live : contracts
+  const status = !live.length
+    ? 'ended'
+    : live.some((c) => c.status === 'active')
+      ? 'active'
+      : live.some((c) => c.status === 'renewal')
+        ? 'renewal'
+        : 'pending'
+  const engagementContract = [...live].sort((a, b) => (a.startDate < b.startDate ? -1 : 1))[0] ?? main
+  return {
+    ...base,
+    contracts,
+    status,
+    hiveCount: pool.reduce((sum, c) => sum + c.hiveCount, 0),
+    revenue: isAdminView ? live.reduce((sum, c) => sum + (c.revenue ?? 0), 0) : null,
+    engagementContract,
   }
 }
 
 export function useHives() {
   const { isAdmin } = useAuth()
   const [hives, setHives] = useState([])
+  const [contracts, setContracts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   const refetch = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('v_hives')
-      .select('*')
-      .order('created_at', { ascending: false })
+    const [{ data, error }, { data: extraRows }] = await Promise.all([
+      supabase.from('v_hives').select('*').order('created_at', { ascending: false }),
+      // Avant la migration 009 cette vue n'existe pas : on continue avec les fiches seules.
+      supabase.from('v_hive_contracts').select('*').order('created_at', { ascending: true }),
+    ])
 
     if (error) {
       setError(error.message)
     } else {
       setError(null)
-      setHives(data.map(fromRow))
+      const extrasByHive = new Map()
+      for (const row of extraRows ?? []) {
+        if (!extrasByHive.has(row.hive_id)) extrasByHive.set(row.hive_id, [])
+        extrasByHive.get(row.hive_id).push(row)
+      }
+      const fiches = data.map((row) => aggregate(fromRow(row), extrasByHive.get(row.id) ?? [], row.base_revenue != null))
+      setHives(fiches)
+      // Liste à plat « un contrat = une ligne », pour les analyses (CA, facturations à venir)
+      setContracts(
+        fiches.flatMap((f) =>
+          f.contracts
+            .filter((c) => c.status !== 'ended')
+            .map((c) => ({ ...f, id: f.id, contractKey: c.key, contractLabel: c.label, hiveCount: c.hiveCount, startDate: c.startDate, price: c.price, revenue: c.revenue, status: c.status }))
+        )
+      )
     }
     setLoading(false)
   }, [])
@@ -168,5 +270,68 @@ export function useHives() {
     [refetch]
   )
 
-  return { hives, loading, error, addHive, updateHive, updateHiveInfo, removeHive, refetch }
+  /** Ajoute un contrat (ruches en plus) sur une fiche existante. */
+  const addContract = useCallback(
+    async (hiveId, { hiveCount, startDate, price }) => {
+      const { error } = await supabase.from('hive_contracts').insert({ hive_id: hiveId, hive_count: hiveCount, start_date: startDate, price })
+      if (error) throw error
+      await refetch()
+    },
+    [refetch]
+  )
+
+  /** Met à jour un contrat : la ligne de la fiche (principal) ou un contrat supplémentaire. */
+  const updateContract = useCallback(
+    async (contract, payload) => {
+      const query = contract.isPrincipal
+        ? supabase.from('hives').update(payload).eq('id', contract.hiveId)
+        : supabase.from('hive_contracts').update({ ...payload, updated_at: new Date().toISOString() }).eq('id', contract.id)
+      const { error } = await query
+      if (error) throw error
+      await refetch()
+    },
+    [refetch]
+  )
+
+  /** Signale l'arrêt d'un contrat (avec ou sans solde de résiliation). */
+  const terminateContract = useCallback(
+    (contract, { requestedOn, serviceEndDate, balance, reason }) =>
+      updateContract(contract, {
+        termination_requested_on: requestedOn,
+        service_end_date: serviceEndDate,
+        termination_balance: balance ?? null,
+        termination_balance_due: balance != null ? requestedOn : null,
+        termination_reason: reason ?? '',
+      }),
+    [updateContract]
+  )
+
+  /** Annule un arrêt demandé (impossible si le solde est déjà marqué facturé). */
+  const cancelTermination = useCallback(
+    async (contract) => {
+      let q = supabase.from('billing_events').select('id').eq('hive_id', contract.hiveId).eq('kind', 'termination').is('cancelled_at', null)
+      q = contract.id ? q.eq('contract_id', contract.id) : q.is('contract_id', null)
+      const { data } = await q
+      if (data?.length) throw new Error("Le solde est déjà marqué facturé : annule d'abord cette facturation dans l'onglet Facturation.")
+      await updateContract(contract, {
+        termination_requested_on: null,
+        service_end_date: null,
+        termination_balance: null,
+        termination_balance_due: null,
+        termination_reason: '',
+      })
+    },
+    [updateContract]
+  )
+
+  const removeContract = useCallback(
+    async (contract) => {
+      const { error } = await supabase.from('hive_contracts').delete().eq('id', contract.id)
+      if (error) throw error
+      await refetch()
+    },
+    [refetch]
+  )
+
+  return { hives, contracts, loading, error, addHive, updateHive, updateHiveInfo, removeHive, addContract, updateContract, terminateContract, cancelTermination, removeContract, refetch }
 }

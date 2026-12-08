@@ -66,7 +66,7 @@ const TONES = {
 }
 
 export default function AnalyticsPage() {
-  const { hives, loading } = useHives()
+  const { contracts: hives, loading } = useHives()
   const { visits, lastVisitByHive } = useHiveVisits()
   const { planByHive } = useVisitPlans()
 

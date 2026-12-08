@@ -132,3 +132,18 @@ export const BellIcon = make(
 )
 export const ChevronLeftIcon = make(<path d="m15 18-6-6 6-6" />)
 export const ChevronRightIcon = make(<path d="m9 18 6-6-6-6" />)
+export const ChevronDownIcon = make(<path d="m6 9 6 6 6-6" />)
+export const EuroIcon = make(<path d="M18 7a7 7 0 1 0 0 10M4 10h10M4 14h10" />)
+export const MoreIcon = make(
+  <>
+    <circle cx="12" cy="5" r="1.2" />
+    <circle cx="12" cy="12" r="1.2" />
+    <circle cx="12" cy="19" r="1.2" />
+  </>
+)
+export const UndoIcon = make(
+  <>
+    <path d="M3 7v6h6" />
+    <path d="M21 17a9 9 0 0 0-15-6.7L3 13" />
+  </>
+)

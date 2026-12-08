@@ -133,3 +133,10 @@ l'heure exactes au moment de la validation, sans saisie manuelle.
    puis redéployer. La fonction `netlify/functions/push-dispatch.mjs` tourne toutes les 5 min (envoi entre 7 h et 21 h).
    Sur iPhone : ajouter l'appli à l'écran d'accueil, puis activer depuis la cloche.
 4. **Disponibilités** : onglet Animations — l'apiculteur coche matin / après-midi ; l'admin voit les créneaux communs.
+
+## Contrats multiples, facturation et arrêt de contrat
+
+1. Exécuter `supabase/migration_009_contrats_facturation.sql` dans Supabase → SQL Editor.
+2. Une fiche client regroupe plusieurs contrats (table `hive_contracts`), chacun avec son engagement de 3 ans, puis reconduction tacite.
+3. Page **Facturation** (admin) : échéances annuelles par mois, validation / annulation, export CSV.
+4. « Signaler l'arrêt » : après les 3 ans, fin à la prochaine date anniversaire ; pendant l'engagement, solde de résiliation facturé en une fois.

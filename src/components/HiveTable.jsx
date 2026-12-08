@@ -8,6 +8,7 @@ const statusStyles = {
   active: 'bg-forest-100 text-forest-800',
   pending: 'bg-honey-100 text-honey-600',
   renewal: 'bg-honey-100 text-honey-600',
+  ended: 'bg-[#EAF1EE] text-ink-900/70',
 }
 
 const stateChip = { overdue: 'bg-red-50 text-red-700', soon: 'bg-honey-100 text-honey-600' }
@@ -32,7 +33,8 @@ export default function HiveTable({ hives, isAdmin, myBeekeeperId, stateByHive =
       <div className="divide-y divide-forest-800/8">
         <AnimatePresence initial={false} mode="popLayout">
           {hives.map((hive, i) => {
-            const progress = engagementProgress(hive.startDate)
+            const ec = hive.engagementContract ?? hive
+            const progress = engagementProgress(ec.startDate)
             return (
               <motion.div
                 key={hive.id}
@@ -84,8 +86,8 @@ export default function HiveTable({ hives, isAdmin, myBeekeeperId, stateByHive =
                   <EngagementRing
                     progress={progress}
                     size={44}
-                    label={engagementLabel(hive)}
-                    sublabel={`Depuis le ${new Date(hive.startDate).toLocaleDateString('fr-FR')}`}
+                    label={engagementLabel(ec)}
+                    sublabel={`${hive.contracts?.length > 1 ? `${hive.contracts.length} contrats · ` : ''}Depuis le ${new Date(ec.startDate).toLocaleDateString('fr-FR')}`}
                   />
 
                   <div className="flex items-center gap-1 justify-end" onClick={(e) => e.stopPropagation()}>
